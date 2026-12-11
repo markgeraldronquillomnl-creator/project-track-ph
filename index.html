@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Track PH – Government Project Transparency</title>
+<meta name="description" content="Real-time tracking of Philippine government infrastructure projects with AI-powered analytics and citizen reporting.">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="assets/theme.css?v=21">
+<style>
+/* ============================================================
+   INDEX.HTML – Page-specific overrides
+   Dashboard V18 Modern & Minimal UI inspired
+   ============================================================ */
+
+/* ---- HERO ---- */
+.hero-banner {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s5);
+  position:relative; padding:var(--s6) var(--s6);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:calc(var(--radius) + 6px); box-shadow:var(--shadow-sm);
+}
+.hero-copy { flex:1; min-width:0; }
+.hero-art-wrap {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
+}
+.hero-art {
+  width:clamp(120px, 16vw, 190px); height:auto; border-radius:28%;
+  box-shadow:0 18px 40px rgba(10,107,122,.25);
+}
+@media(max-width:760px) {
+  .hero-banner { flex-direction:column-reverse; align-items:flex-start; gap:var(--s3); }
+  .hero-banner { padding:var(--s5); }
+  .hero-art { width:88px; }
+}
+.hero-title-wrap { display:flex; flex-direction:column; gap:var(--s2); }
+.hero-eyebrow { font-size:var(--fs-xs); font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--primary); opacity:.8; }
+#hero-title {
+  font-size:var(--fs-2xl);
+  font-weight:900;
+  letter-spacing:-.035em;
+  line-height:1.08;
+  background:linear-gradient(135deg, var(--text) 0%, var(--primary) 60%, var(--accent) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  max-width:18ch;
+}
+/* fallback for browsers that don't support -webkit-text-fill-color */
+@supports not (-webkit-background-clip:text) { #hero-title { color:var(--text); } }
+
+/* ---- KPI STATS ROW ---- */
+.hero-stats {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:var(--s3);
+  margin-top:var(--s5);
+}
+.hs {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:var(--s4) var(--s4) var(--s4) var(--s5);
+  display:flex; align-items:center; gap:var(--s3);
+  box-shadow:var(--shadow-sm);
+  position:relative;
+  overflow:hidden;
+  transition:box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+/* colored left accent bar */
+.hs::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  border-radius:4px 0 0 4px;
+}
+.hs.primary::before { background:var(--primary); }
+.hs.info::before    { background:var(--info); }
+.hs.warn::before    { background:var(--warn); }
+.hs.bad::before     { background:var(--bad); }
+.hs.ok::before      { background:var(--ok); }
+.hs:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
+.hs .ico { width:44px; height:44px; border-radius:var(--radius-sm); display:grid; place-items:center; flex:none; }
+.hs .ico svg { width:22px; height:22px; }
+.hs.ok .ico    { background:var(--ok-bg);      color:var(--ok); }
+.hs.warn .ico  { background:var(--warn-bg);    color:var(--warn); }
+.hs.bad .ico   { background:var(--bad-bg);     color:var(--bad); }
+.hs.info .ico  { background:var(--info-bg);    color:var(--info); }
+.hs.primary .ico { background:var(--primary-soft); color:var(--primary); }
+.hs .num { font-size:var(--fs-xl); font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+.hs .lbl { font-size:var(--fs-xs); color:var(--muted); font-weight:600; margin-top:3px; }
+/* ---- DETAIL OVERLAY ---- */
+#det { position:fixed; inset:0; z-index:50; overflow-y:auto; background:var(--bg); display:none; }
+#det.open { display:block; }
+.det-in { max-width:1240px; margin:auto; padding:var(--s5) var(--s4) var(--s7); }
+.det-cols { display:grid; grid-template-columns:1fr 340px; gap:var(--s5); align-items:start; }
+@media(max-width:900px) { .det-cols { grid-template-columns:1fr; } }
+
+/* ---- GALLERY TIMELINE ---- */
+.gal-tabs { display:flex; gap:var(--s2); margin-bottom:var(--s3); flex-wrap:wrap; }
+.gal-pane { display:none; } .gal-pane.on { display:block; }
+
+/* ---- AI ANALYTICS PANEL ---- */
+.ai-panel {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:var(--s4);
+}
+.ai-panel h3 { font-size:var(--fs-md); margin-bottom:var(--s3); display:flex; align-items:center; gap:var(--s2); }
+.ai-panel h3::before {
+  content:''; display:inline-block; width:8px; height:8px; border-radius:50%;
+  background:var(--primary); box-shadow:0 0 0 3px var(--primary-soft);
+  animation:pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+.factor { padding:10px 0; border-bottom:1px solid var(--border); }
+.factor:last-child { border-bottom:0; }
+.factor .frow { display:grid; grid-template-columns:1fr auto; gap:4px var(--s3); }
+.factor .fb { grid-column:1/-1; height:6px; background:var(--surface-2); border-radius:var(--radius-pill); overflow:hidden; margin-top:6px; }
+.factor .fb i { display:block; height:100%; background:var(--warn); border-radius:inherit; transition:width .8s var(--ease); }
+.factor .why { grid-column:1/-1; color:var(--muted); font-size:var(--fs-xs); margin-top:4px; }
+
+/* ---- REPORT DIALOG – theme-aware ---- */
+#rdlg { background:var(--surface); color:var(--text); }
+.rdlg-grid { display:grid; gap:var(--s3); }
+
+/* ---- ABOUT SECTION ---- */
+#about-sec { display:none; } #about-sec.on { display:block; }
+
+/* ---- PLANNED CARD EXTRAS ---- */
+.pcard.planned .pbar i { background:var(--info); }
+.planned-note { font-size:var(--fs-xs); color:var(--muted); display:flex; align-items:center; gap:6px; padding:6px 10px; background:var(--info-bg); border-radius:var(--radius-sm); }
+.delay-bad { color:var(--bad); font-weight:700; }
+.rem-ok { color:var(--ok); font-weight:800; }
+.rem-bad { color:var(--bad); font-weight:800; }
+.budget-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; }
+.budget-strip .bs-item .l { font-size:var(--fs-xs); color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.budget-strip .bs-item .v { font-size:var(--fs-sm); font-weight:800; font-variant-numeric:tabular-nums; margin-top:2px; }
+.recent-ups { background:var(--surface-2); border-radius:var(--radius-sm); padding:8px 10px; font-size:var(--fs-xs); border:1px solid var(--border); }
+.recent-ups .ru-head { font-weight:700; color:var(--muted); margin-bottom:4px; display:flex; justify-content:space-between; }
+.recent-ups .ru-row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-top:1px dashed var(--border); font-variant-numeric:tabular-nums; }
+.recent-ups .ru-row:first-of-type { border-top:0; }
+
+/* ---- CARD ENTRY ANIMATION ---- */
+@keyframes card-in { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+#cards-grid .pcard { animation:card-in .35s var(--ease) both; }
+#cards-grid .pcard:nth-child(2) { animation-delay:.05s; }
+#cards-grid .pcard:nth-child(3) { animation-delay:.10s; }
+#cards-grid .pcard:nth-child(4) { animation-delay:.12s; }
+#cards-grid .pcard:nth-child(5) { animation-delay:.14s; }
+#cards-grid .pcard:nth-child(n+6) { animation-delay:.16s; }
+
+/* ---- PORTFOLIO SECTION ---- */
+.portfolio-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:var(--s3);
+}
+</style>
+</head>
+<body>
+<a href="#main" class="skip" id="skip">Skip to content</a>
+
+<!-- TOP BAR -->
+<header class="topbar" role="banner">
+  <div class="topbar-in">
+    <a class="brand" href="#" id="brand-link">
+      <img src="assets/logo.svg" alt="Project Track PH" class="brand-logo">
+      <span>Project Track PH<small data-i="tagline">Government Project Transparency</small></span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#" id="nav-dash" aria-current="page" data-i="nav_dash">Dashboard</a>
+      <a href="#upcoming" id="nav-up" data-i="nav_up">Upcoming</a>
+      <a href="#about" id="nav-about" data-i="nav_about">About</a>
+      <a href="admin/" data-i="nav_admin">Admin</a>
+    </nav>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Language">
+        <button id="btn-en" aria-pressed="true" data-lang="en">EN</button>
+        <button id="btn-fil" aria-pressed="false" data-lang="fil">FIL</button>
+      </div>
+      <button class="icon-btn" id="theme-btn" aria-label="Toggle theme" data-action="theme">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN DASHBOARD -->
+<main id="main">
+
+<!-- HERO -->
+<div class="wrap" id="dash-view">
+  <section class="hero">
+    <div class="hero-banner">
+      <div class="hero-copy">
+        <div class="hero-title-wrap">
+          <span class="hero-eyebrow">Project Track PH · Public Dashboard</span>
+          <h1 id="hero-title">Government<br>Projects at a Glance</h1>
+        </div>
+        <p id="hero-sub" data-i="hero_sub">Live data on infrastructure projects across the Philippines. No jargon, just facts.</p>
+      </div>
+      <div class="hero-art-wrap">
+        <img src="assets/logo.svg" alt="" aria-hidden="true" class="hero-art">
+      </div>
+    </div>
+    <div class="hero-stats" id="kpi-row">
+      <div class="hs primary sk" style="height:84px"></div>
+      <div class="hs info sk" style="height:84px"></div>
+      <div class="hs warn sk" style="height:84px"></div>
+      <div class="hs bad sk" style="height:84px"></div>
+    </div>
+  </section>
+
+  <!-- FILTER BAR -->
+  <div class="filters" role="search" aria-label="Filter projects" id="filter-bar">
+    <input class="search" type="search" id="q" placeholder="Search projects…" aria-label="Search projects">
+    <select id="f-prov" aria-label="Province"><option value="">All Provinces</option></select>
+    <select id="f-mun" aria-label="Municipality"><option value="">All Municipalities</option></select>
+    <select id="f-sort" aria-label="Sort by">
+      <option value="risk">Risk ↑ (worst first)</option>
+      <option value="health_desc">Health ↓ (best first)</option>
+      <option value="progress_desc">Progress ↓</option>
+      <option value="budget_desc">Budget ↓</option>
+      <option value="date_desc">Newest first</option>
+    </select>
+  </div>
+
+  <!-- LIFECYCLE FILTER CHIPS -->
+  <div class="chips" style="margin-top:var(--s4)" id="life-chips" role="group" aria-label="Filter by lifecycle">
+    <button class="fchip" aria-pressed="true" data-life="" id="fc-all">All <b id="cnt-all">–</b></button>
+    <button class="fchip" aria-pressed="false" data-life="ongoing" id="fc-on">Ongoing <b id="cnt-on">–</b></button>
+    <button class="fchip" aria-pressed="false" data-life="planned" id="fc-pl">Upcoming <b id="cnt-pl">–</b></button>
+    <button class="fchip" aria-pressed="false" data-life="completed" id="fc-co">Completed <b id="cnt-co">–</b></button>
+  </div>
+
+  <!-- CARDS GRID -->
+  <div class="section-label" id="cards-label" aria-live="polite">Projects</div>
+  <div class="grid cards" id="cards-grid" style="margin-top:0" aria-live="polite" aria-label="Projects list">
+    <div class="card sk-card"></div><div class="card sk-card"></div><div class="card sk-card"></div>
+  </div>
+  <div id="cards-empty" class="empty" style="display:none" aria-live="polite">
+    <div class="art"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="12" width="48" height="40" rx="6"/><line x1="20" y1="28" x2="44" y2="28"/><line x1="20" y1="36" x2="36" y2="36"/></svg></div>
+    <b id="empty-title">No projects found</b>
+    <p id="empty-sub">Try adjusting your filters.</p>
+  </div>
+  <div id="cards-err" class="errstate" style="display:none">
+    <div class="art"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="32" r="24"/><line x1="32" y1="20" x2="32" y2="34"/><circle cx="32" cy="42" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <b id="err-title">Could not load projects</b>
+    <p id="err-sub">The server may be down.</p>
+    <button class="btn primary" data-action="reload" style="margin-top:var(--s3)" id="btn-retry" data-i="retry">Retry</button>
+  </div>
+
+  <!-- PORTFOLIO STATS -->
+  <section id="portfolio-sec" style="display:none">
+    <h2 class="sec-title" data-i="sec_portfolio">Portfolio Overview</h2>
+    <div class="grid two">
+      <div class="card tight">
+        <h3 data-i="by_agency">By Agency</h3>
+        <div id="chart-agency"></div>
+      </div>
+      <div class="card tight">
+        <h3 data-i="by_prov">By Province</h3>
+        <div id="chart-prov"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot" style="margin-top:var(--s7)">
+    <div class="in">
+      <div>
+        <p data-i="footer_disclaimer">Analytics are statistical estimates — a high concern level is not proof of wrongdoing.</p>
+        <p style="margin-top:4px"><span data-i="last_computed">Last computed:</span> <span id="last-run">—</span></p>
+      </div>
+      <span style="font-size:var(--fs-xs);letter-spacing:.02em">Project Track PH &copy; 2026</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ABOUT SECTION -->
+<div class="wrap" id="about-view" style="display:none">
+  <section class="hero">
+    <h1 data-i="about_title">About Project Track PH</h1>
+    <p data-i="about_sub">How the system works and what the scores mean.</p>
+  </section>
+  <div class="grid two stack">
+    <div class="card">
+      <h2 data-i="about_score_title">Health Score (Higher = Better)</h2>
+      <p data-i="about_score_body">Each project is scored from 0 to 100. A higher score means the project is healthier — it is on schedule, its milestones are being finished, and it has no major risks. Scores below 50 are flagged for attention.</p>
+      <div style="margin-top:var(--s3)">
+        <div class="hbar"><span data-i="lv_low">Healthy (75–100)</span><div class="tr"><i class="ok" style="width:85%"></i></div><b>75–100</b></div>
+        <div class="hbar"><span data-i="lv_med">Fair (50–74)</span><div class="tr"><i class="warn" style="width:60%"></i></div><b>50–74</b></div>
+        <div class="hbar"><span data-i="lv_high">At Risk (25–49)</span><div class="tr"><i class="bad" style="width:35%"></i></div><b>25–49</b></div>
+        <div class="hbar"><span data-i="lv_crit">Critical (0–24)</span><div class="tr"><i class="CRITICAL" style="width:12%"></i></div><b>0–24</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i="about_factors_title">Score Factors</h2>
+      <ul class="bul" id="about-factors">
+        <li data-i="f1">Progress gap vs expected timeline</li>
+        <li data-i="f2">Days overdue past end date</li>
+        <li data-i="f4">Delayed or overdue milestones</li>
+        <li data-i="f5">Logged risk events</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 data-i="about_pred_title">Delay Prediction</h2>
+      <p data-i="about_pred_body">The system uses linear regression (OLS) on actual progress over time to project when work will reach 100%. At least 3 weekly updates are needed. Confidence is shown as Low / Medium / High based on R² fit. This is a statistical estimate, not a guarantee.</p>
+    </div>
+    <div class="card">
+      <h2 data-i="about_anomaly_title">Anomaly Detection</h2>
+      <p data-i="about_anomaly_body">Rule-based checks flag unusual patterns: progress going backwards, sudden jumps (+40% in one report), stale projects with no update for 30+ days, and more.</p>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <h2 data-i="about_disclaimer_title">Disclaimer</h2>
+      <div class="note" data-i="about_disclaimer_body">A high concern level is a statistical signal based on reported data — it is NOT proof of wrongdoing, negligence, or corruption. Always consult official government sources for authoritative information. This tool is for transparency and public awareness only.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT DETAIL OVERLAY -->
+<div id="det" role="dialog" aria-modal="true" aria-labelledby="det-name">
+  <div class="det-in">
+    <div class="back">
+      <button class="btn" id="det-back" aria-label="Back to dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        <span data-i="back">Back</span>
+      </button>
+    </div>
+    <div id="det-content"></div>
+  </div>
+</div>
+
+</main>
+
+<!-- CITIZEN REPORT DIALOG -->
+<dialog id="rdlg" aria-labelledby="rdlg-title">
+  <h2 id="rdlg-title" data-i="report_title">Report a Concern</h2>
+  <form id="rdlg-form" class="rdlg-grid" novalidate enctype="multipart/form-data">
+    <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="hidden" name="project_id" id="r-pid">
+    <label><span data-i="r_project">Project</span> <input type="text" id="r-pname" readonly></label>
+    <label>
+      <span data-i="r_category">Category <span class="req">*</span></span>
+      <select name="category" id="r-cat" required>
+        <option value="" data-i="r_cat_pick">— Select —</option>
+        <option value="delay" data-i="r_cat_delay">Delay / No progress</option>
+        <option value="quality" data-i="r_cat_quality">Quality issues</option>
+        <option value="budget" data-i="r_cat_budget">Budget concern</option>
+        <option value="safety" data-i="r_cat_safety">Safety hazard</option>
+        <option value="other" data-i="r_cat_other">Other</option>
+      </select>
+    </label>
+    <label class="wide">
+      <span data-i="r_message">Message <span class="req">*</span> (max 1000 chars)</span>
+      <textarea name="message" id="r-msg" rows="4" maxlength="1000" required></textarea>
+    </label>
+    <label><span data-i="r_contact">Contact (optional)</span><input type="text" name="contact" maxlength="120"></label>
+    <label><span data-i="r_photo">Photo (optional, max 3 files)</span><input type="file" name="photo" multiple accept="image/jpeg,image/png"></label>
+    <div class="row" style="justify-content:flex-end;gap:var(--s2);margin-top:var(--s2)">
+      <button type="button" class="btn" data-dlg-close aria-label="Cancel" data-i="cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="r-submit" data-i="r_submit">Submit Report</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/common.js?v=21"></script>
+<script>
+'use strict';
+/* ============================================================
+   STRINGS (EN / FIL)
+   ============================================================ */
+const STR = {
+  en: {
+    tagline:'Government Project Transparency', nav_dash:'Dashboard', nav_up:'Upcoming Projects', nav_about:'About', nav_admin:'Admin',
+    hero_sub:'Live data on infrastructure projects across the Philippines. No jargon, just facts.',
+    kpi_analyzed:'Projects Analyzed', kpi_planned:'Upcoming / Planned', kpi_at_risk:'At Risk or Delayed', kpi_anomalies:'Open Anomalies',
+    sec_portfolio:'Portfolio Overview', by_agency:'By Agency', by_prov:'By Province',
+    footer_disclaimer:'Analytics are statistical estimates — a high concern level is not proof of wrongdoing.',
+    last_computed:'Last computed:',
+    about_title:'About Project Track PH', about_sub:'How the system works and what the scores mean.',
+    about_score_title:'Health Score (Higher = Better)',
+    about_score_body:'Each project is scored 0–100. Higher = healthier (on schedule, milestones finishing, no major risks). Scores below 50 need attention.',
+    about_factors_title:'Score Factors', f1:'Progress gap vs expected timeline', f2:'Days overdue past end date',
+    f4:'Delayed or overdue milestones', f5:'Logged risk events',
+    about_pred_title:'Delay Prediction', about_pred_body:'OLS linear regression on weekly progress. Needs ≥3 updates. Confidence shows R² quality. Statistical estimate only.',
+    about_anomaly_title:'Anomaly Detection', about_anomaly_body:'Rule-based: progress going backwards, sudden jumps, stale projects (30+ days no update), etc.',
+    about_disclaimer_title:'Disclaimer',
+    about_disclaimer_body:'A high concern level is a statistical signal based on reported data — it is NOT proof of wrongdoing or corruption. Always consult official government sources.',
+    lv_low:'Healthy (75–100)', lv_med:'Fair (50–74)', lv_high:'At Risk (25–49)', lv_crit:'Critical (0–24)',
+    back:'Back', share:'Copy Link', share_ok:'Link copied!',
+    health:'Health Score', progress:'Progress', expected:'Expected', delay:'Pred. Delay', budget_dev:'Budget Dev.',
+    btn_detail:'Details', btn_ai:'AI Analysis',
+    lifecycle_planned:'Planned', lifecycle_ongoing:'Ongoing', lifecycle_completed:'Completed',
+    no_data:'—', no_analytics:'Analytics will begin once work starts.',
+    sec_perf:'Performance', sec_health:'Health Trend', sec_budget:'Budget vs Progress',
+    sec_milestones:'Milestones', sec_risks:'Risk Log', sec_anomalies:'Anomalies', sec_reports:'Citizen Reports',
+    sec_photos:'Project Photos', sec_ai:'AI Analytics',
+    sec_pred:'Delay Prediction', sec_insights:'Key Insights', sec_factors:'Risk Factors',
+    empty_no_projects:'No projects match your filters.', empty_try:'Try a different search or filter.',
+    err_load:'Could not load data.', retry:'Retry',
+    ms_completed:'Completed', ms_pending:'Pending', ms_delayed:'Delayed', ms_overdue:'Overdue',
+    sev_low:'Low', sev_medium:'Medium', sev_high:'High', sev_critical:'Critical', sev_completed:'Completed',
+    sev_L:'Low', sev_M:'Medium', sev_H:'High',
+    conf_low:'Low confidence', conf_medium:'Medium confidence', conf_high:'High confidence',
+    planned_note:'This project has not started yet. Analytics will begin once work is under way.',
+    report_title:'Report a Concern', r_project:'Project', r_category:'Category', r_cat_pick:'— Select —',
+    r_cat_delay:'Delay / No progress', r_cat_quality:'Quality issues', r_cat_budget:'Budget concern',
+    r_cat_safety:'Safety hazard', r_cat_other:'Other',
+    r_message:'Message (max 1000 chars)', r_contact:'Contact (optional)', r_photo:'Photo (optional, max 3)',
+    cancel:'Cancel', r_submit:'Submit Report', r_ok:'Report submitted. Thank you!',
+    r_err:'Could not submit report.',
+    no_verified:'No verified citizen reports for this project.',
+    chart_actual:'Actual', chart_expected:'Expected', chart_proj:'Projected', chart_health:'Health',
+    chart_risk:'Risk History', chart_budget_used:'Budget Used', chart_progress:'Progress %',
+    days:'days', days_ahead:'days ahead of schedule', days_behind:'days behind schedule',
+    on_time:'On time', no_pred:'Insufficient data for prediction',
+    gal_planned:'Site Photos (Pre-work)', gal_progress:'Progress Photos', gal_completed:'Completion Photos',
+    last_update:'Last update:', budget_lbl:'Total Budget', spent_lbl:'Total Spent', rem_lbl:'Remaining Budget',
+    sec_updates:'Weekly Updates', up_date:'Date', up_prog:'Progress',
+    up_spent:'Spent (Update)', up_cum:'Total Spent', up_rem:'Remaining Budget', up_desc:'Description / Work Done', up_proof:'Proof',
+    no_updates:'No weekly updates recorded yet.', recent_up_lbl:'Latest Weekly Updates',
+    agency_lbl:'Agency', province_lbl:'Province', ms_done_lbl:'Milestones done', total_prog_lbl:'Total progress done', map_lbl:'Project location', open_map:'Open larger map',
+    start_lbl:'Start', end_lbl:'End', spark_lbl:'progress trend',
+  },
+  fil: {
+    tagline:'Transparency sa Proyektong Pamahalaan', nav_dash:'Dashboard', nav_up:'Paparating na Proyekto', nav_about:'Tungkol', nav_admin:'Admin',
+    hero_sub:'Live na datos ng mga proyektong imprastraktura sa buong Pilipinas. Simple at malinaw.',
+    kpi_analyzed:'Nasuring Proyekto', kpi_planned:'Paparating / Planado', kpi_at_risk:'Nanganganib / Naantala', kpi_anomalies:'Bukas na Anomalya',
+    sec_portfolio:'Pangkalahatang-tanaw', by_agency:'Ayon sa Ahensya', by_prov:'Ayon sa Lalawigan',
+    footer_disclaimer:'Ang mga analytics ay estadistikal na pagtatantya — ang mataas na antas ng alalahanin ay hindi patunay ng paglabag sa batas.',
+    last_computed:'Huling kinompute:',
+    about_title:'Tungkol sa Project Track PH', about_sub:'Paano gumagana ang sistema at ano ang ibig sabihin ng mga marka.',
+    about_score_title:'Health Score (Mas Mataas = Mas Maayos)',
+    about_score_body:'Ang bawat proyekto ay minarkahan mula 0 hanggang 100. Mas mataas = mas malusog (nasa oras, natatapos ang mga milestone, walang malaking panganib). Ang mga marka na mas mababa sa 50 ay naka-flag.',
+    about_factors_title:'Mga Salik ng Marka', f1:'Agwat sa inaasahang progreso', f2:'Bilang ng araw na huli sa takdang petsa',
+    f4:'Naantala o nalipas na milestones', f5:'Naitalang mga panganib',
+    about_pred_title:'Hula sa Pagkaantala', about_pred_body:'OLS linear regression sa lingguhang progreso. Kailangan ng ≥3 ulat. Ipinakita ang kumpiyansa batay sa R². Estadistikal na pagtatantya lamang.',
+    about_anomaly_title:'Pagtuklas ng Anomalya', about_anomaly_body:'Batay sa patakaran: progresong bumabalik, biglang pagtaas, proyektong hindi na-update ng 30+ araw, at iba pa.',
+    about_disclaimer_title:'Pagtanggi',
+    about_disclaimer_body:'Ang mataas na antas ng alalahanin ay estadistikal na signal batay sa iniulat na datos — HINDI ito patunay ng paglabag sa batas o katiwalian. Palaging kumonsulta sa opisyal na mga pinagkukunan ng pamahalaan.',
+    lv_low:'Malusog (75–100)', lv_med:'Katamtaman (50–74)', lv_high:'Nanganganib (25–49)', lv_crit:'Kritikal (0–24)',
+    back:'Bumalik', share:'Kopyahin ang Link', share_ok:'Nakopya ang link!',
+    health:'Health Score', progress:'Progreso', expected:'Inaasahan', delay:'Hulang Pagkaantala', budget_dev:'Paglihis sa Badyet',
+    btn_detail:'Detalye', btn_ai:'AI Pagsusuri',
+    lifecycle_planned:'Planado', lifecycle_ongoing:'Isinasagawa', lifecycle_completed:'Natapos',
+    no_data:'—', no_analytics:'Magsisimula ang pagsusuri kapag nagsimula na ang trabaho.',
+    sec_perf:'Pagganap', sec_health:'Trend ng Kalusugan', sec_budget:'Badyet vs Progreso',
+    sec_milestones:'Mga Milestone', sec_risks:'Talaan ng Panganib', sec_anomalies:'Mga Anomalya', sec_reports:'Ulat ng Mamamayan',
+    sec_photos:'Mga Larawan ng Proyekto', sec_ai:'AI Pagsusuri',
+    sec_pred:'Hula sa Pagkaantala', sec_insights:'Mga Pangunahing Insight', sec_factors:'Mga Salik ng Panganib',
+    empty_no_projects:'Walang proyektong tumutugma sa iyong mga filter.', empty_try:'Subukan ang ibang paghahanap o filter.',
+    err_load:'Hindi ma-load ang datos.', retry:'Subukang Muli',
+    ms_completed:'Natapos', ms_pending:'Nakabinbin', ms_delayed:'Naantala', ms_overdue:'Huli na',
+    sev_low:'Mababa', sev_medium:'Katamtaman', sev_high:'Mataas', sev_critical:'Kritikal', sev_completed:'Natapos',
+    sev_L:'Mababa', sev_M:'Katamtaman', sev_H:'Mataas',
+    conf_low:'Mababang kumpiyansa', conf_medium:'Katamtamang kumpiyansa', conf_high:'Mataas na kumpiyansa',
+    planned_note:'Hindi pa nagsisimula ang proyektong ito. Magsisimula ang pagsusuri kapag naitayo na ang trabaho.',
+    report_title:'Mag-ulat ng Alalahanin', r_project:'Proyekto', r_category:'Kategorya', r_cat_pick:'— Pumili —',
+    r_cat_delay:'Pagkaantala / Walang progreso', r_cat_quality:'Mga isyu sa kalidad', r_cat_budget:'Alalahanin sa badyet',
+    r_cat_safety:'Panganib sa kaligtasan', r_cat_other:'Iba pa',
+    r_message:'Mensahe (max 1000 karakter)', r_contact:'Kontak (opsyonal)', r_photo:'Larawan (opsyonal, max 3)',
+    cancel:'Kanselahin', r_submit:'I-submit ang Ulat', r_ok:'Naisumite ang ulat. Salamat!',
+    r_err:'Hindi maisumite ang ulat.',
+    no_verified:'Walang naberipikang ulat ng mamamayan para sa proyektong ito.',
+    chart_actual:'Aktwal', chart_expected:'Inaasahan', chart_proj:'Hulaan', chart_health:'Kalusugan',
+    chart_risk:'Kasaysayan ng Kalusugan', chart_budget_used:'Ginamit na Badyet', chart_progress:'Progreso %',
+    days:'araw', days_ahead:'araw na nangunguna sa iskedyul', days_behind:'araw na nahuhuli sa iskedyul',
+    on_time:'Sa oras', no_pred:'Hindi sapat ang datos para sa hula',
+    gal_planned:'Mga Larawan ng Site (Bago Magsimula)', gal_progress:'Mga Larawan ng Progreso', gal_completed:'Mga Larawan ng Pagkumpleto',
+    last_update:'Huling update:', budget_lbl:'Kabuuang Badyet', spent_lbl:'Nagastos Na', rem_lbl:'Natitirang Badyet',
+    sec_updates:'Kasaysayan ng Lingguhang Updates', up_date:'Petsa', up_prog:'Progreso',
+    up_spent:'Nagastos sa Update', up_cum:'Kabuuang Nagastos', up_rem:'Natitirang Badyet', up_desc:'Deskripsyon / Ginawang Trabaho', up_proof:'Patunay',
+    no_updates:'Wala pang naitalang lingguhang update.', recent_up_lbl:'Pinakabagong Lingguhang Updates',
+    agency_lbl:'Ahensya', province_lbl:'Lalawigan', ms_done_lbl:'Natapos na milestone', total_prog_lbl:'Kabuuang progreso na natapos', map_lbl:'Lokasyon ng proyekto', open_map:'Buksan ang mas malaking mapa',
+    start_lbl:'Simula', end_lbl:'Katapusan', spark_lbl:'trend ng progreso',
+  }
+};
+
+/* ============================================================
+   GLOBALS
+   ============================================================ */
+const API = PT.makeApi('api/index.php');
+let lang = localStorage.getItem('ptp_lang') || 'en';
+let allCards = [];
+let activeLife = '';
+let currentDet = null;
+
+/* ============================================================
+   LANGUAGE
+   ============================================================ */
+function L(k) { return (STR[lang] && STR[lang][k]) || STR.en[k] || k; }
+
+function applyLang() {
+  document.documentElement.lang = lang === 'fil' ? 'fil' : 'en';
+  PT.$('#btn-en').setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+  PT.$('#btn-fil').setAttribute('aria-pressed', lang === 'fil' ? 'true' : 'false');
+  // Static [data-i] strings
+  PT.$$('[data-i]').forEach(el => {
+    const k = el.dataset.i;
+    if (STR[lang] && STR[lang][k] !== undefined) el.textContent = STR[lang][k];
+  });
+  // Nav titles
+  PT.$('#nav-dash').textContent = L('nav_dash');
+  PT.$('#nav-up').textContent = L('nav_up');
+  PT.$('#nav-about').textContent = L('nav_about');
+  // Filter placeholders
+  PT.$('#q').placeholder = lang === 'fil' ? 'Maghanap ng proyekto…' : 'Search projects…';
+  // Lightbox buttons
+  PT.lbText.close = lang === 'fil' ? 'Isara' : 'Close';
+  PT.lbText.prev  = lang === 'fil' ? 'Nakaraan' : 'Previous';
+  PT.lbText.next  = lang === 'fil' ? 'Susunod' : 'Next';
+  // Re-render cards if loaded
+  if (allCards.length) renderCards(filteredCards());
+  // Re-render detail if open
+  if (currentDet) renderDetail(currentDet);
+  // Lifecycle chip labels
+  PT.$('#fc-on').childNodes[0].textContent = L('lifecycle_ongoing') + ' ';
+  PT.$('#fc-pl').childNodes[0].textContent = L('nav_up').split('/')[0].trim() + ' ';
+  PT.$('#fc-co').childNodes[0].textContent = L('lifecycle_completed') + ' ';
+}
+
+function setLang(l) { lang = l; localStorage.setItem('ptp_lang', l); applyLang(); }
+
+/* ============================================================
+   THEME init
+   ============================================================ */
+(function() {
+  const saved = localStorage.getItem('ptp_theme');
+  const sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = saved || sys;
+})();
+
+/* ============================================================
+   ROUTING
+   ============================================================ */
+function route() {
+  const h = location.hash;
+  if (h.startsWith('#project/')) {
+    const id = parseInt(h.split('/')[1], 10);
+    if (id) openDetail(id);
+  } else if (h === '#about') {
+    showView('about');
+  } else if (h === '#upcoming') {
+    showView('dash'); activeLife = 'planned';
+    PT.$$('#life-chips .fchip').forEach(b => b.setAttribute('aria-pressed', b.dataset.life === 'planned' ? 'true' : 'false'));
+    if (allCards.length) renderCards(filteredCards());
+  } else {
+    showView('dash');
+  }
+}
+
+function showView(v) {
+  PT.$('#dash-view').style.display = v === 'dash' ? '' : 'none';
+  PT.$('#about-view').style.display = v === 'about' ? '' : 'none';
+  PT.$('#det').classList.toggle('open', v === 'det');
+  // Nav current
+  PT.$('#nav-dash').removeAttribute('aria-current');
+  PT.$('#nav-about').removeAttribute('aria-current');
+  if (v === 'dash') PT.$('#nav-dash').setAttribute('aria-current','page');
+  if (v === 'about') PT.$('#nav-about').setAttribute('aria-current','page');
+}
+
+window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
+
+/* ============================================================
+   LOAD DATA
+   ============================================================ */
+async function loadAll() {
+  PT.$('#cards-err').style.display = 'none';
+  PT.$('#cards-grid').innerHTML = '<div class="card sk-card"></div><div class="card sk-card"></div><div class="card sk-card"></div>';
+  try {
+    const [cards, dash] = await Promise.all([API('results'), API('dashboard')]);
+    allCards = Array.isArray(cards) ? cards : [];
+    renderKPIs(dash);
+    buildFilters();
+    renderCards(filteredCards());
+    loadPortfolio();
+    PT.$('#last-run').textContent = dash.last_run ? fmtDate(dash.last_run.run_at || dash.last_run.created_at || '') : '—';
+  } catch (e) {
+    PT.$('#cards-grid').innerHTML = '';
+    PT.$('#cards-err').style.display = '';
+    PT.$('#err-title').textContent = L('err_load');
+  }
+}
+
+async function loadPortfolio() {
+  try {
+    const p = await API('portfolio');
+    const sec = PT.$('#portfolio-sec');
+    if (!p || (!p.by_agency?.length && !p.by_province?.length)) return;
+    sec.style.display = '';
+    const maxB = Math.max(...(p.by_agency||[]).map(x=>x.budget||0),1);
+    PT.$('#chart-agency').innerHTML = PT.hbars((p.by_agency||[]).slice(0,8).map(r => ({
+      name: r.name, text: r.count + ' proj.',
+      pct: Math.round((r.budget||0)/maxB*100), cls: r.at_risk > 0 ? 'bad' : ''
+    })));
+    const maxBP = Math.max(...(p.by_province||[]).map(x=>x.budget||0),1);
+    PT.$('#chart-prov').innerHTML = PT.hbars((p.by_province||[]).slice(0,8).map(r => ({
+      name: r.name, text: r.count + ' proj.',
+      pct: Math.round((r.budget||0)/maxBP*100), cls: r.at_risk > 0 ? 'bad' : ''
+    })));
+  } catch(e) {}
+}
+
+/* ============================================================
+   KPI ROW
+   ============================================================ */
+function kpiBox(cls, icon, num, lbl) {
+  return `<div class="hs ${PT.esc(cls)}">
+    <div class="ico">${icon}</div>
+    <div><div class="num">${PT.esc(String(num))}</div><div class="lbl">${PT.esc(lbl)}</div></div>
+  </div>`;
+}
+const ICO = {
+  bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="6" width="4" height="15"/><rect x="17" y="2" width="4" height="19"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  anom:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+};
+function renderKPIs(d) {
+  const k = d.kpis || {};
+  PT.$('#kpi-row').innerHTML =
+    kpiBox('primary', ICO.bar, k.analyzed ?? '—', L('kpi_analyzed')) +
+    kpiBox('info',    ICO.plan, k.planned ?? '—', L('kpi_planned')) +
+    kpiBox('warn',    ICO.warn, k.at_risk ?? '—', L('kpi_at_risk')) +
+    kpiBox('bad',     ICO.anom, k.anomalies ?? '—', L('kpi_anomalies'));
+}
+
+/* ============================================================
+   FILTERS
+   ============================================================ */
+function buildFilters() {
+  const provs = [...new Set(allCards.map(c=>c.province).filter(Boolean))].sort();
+  const muns  = [...new Set(allCards.map(c=>c.municipality).filter(Boolean))].sort();
+  const fp = PT.$('#f-prov'), fm = PT.$('#f-mun');
+  fp.innerHTML = `<option value="">${lang==='fil'?'Lahat ng Lalawigan':'All Provinces'}</option>` +
+    provs.map(p=>`<option value="${PT.esc(p)}">${PT.esc(p)}</option>`).join('');
+  fm.innerHTML = `<option value="">${lang==='fil'?'Lahat ng Munisipyo':'All Municipalities'}</option>` +
+    muns.map(m=>`<option value="${PT.esc(m)}">${PT.esc(m)}</option>`).join('');
+  updateCounts();
+}
+
+function updateCounts() {
+  const f = c => {
+    const q = PT.$('#q').value.trim().toLowerCase();
+    const prov = PT.$('#f-prov').value;
+    const mun  = PT.$('#f-mun').value;
+    if (prov && c.province !== prov) return false;
+    if (mun  && c.municipality !== mun) return false;
+    if (q && !(c.name||'').toLowerCase().includes(q) && !(c.agency||'').toLowerCase().includes(q)) return false;
+    return true;
+  };
+  ['','ongoing','planned','completed'].forEach(l => {
+    const id = l==='' ? 'cnt-all' : l==='ongoing' ? 'cnt-on' : l==='planned' ? 'cnt-pl' : 'cnt-co';
+    const count = allCards.filter(c => (!l || c.lifecycle===l) && f(c)).length;
+    const el = PT.$('#'+id); if (el) el.textContent = count;
+  });
+}
+
+function filteredCards() {
+  const q    = PT.$('#q').value.trim().toLowerCase();
+  const prov = PT.$('#f-prov').value;
+  const mun  = PT.$('#f-mun').value;
+  const sort = PT.$('#f-sort').value;
+  let list = allCards.filter(c => {
+    if (activeLife && c.lifecycle !== activeLife) return false;
+    if (prov && c.province !== prov) return false;
+    if (mun  && c.municipality !== mun) return false;
+    if (q && !(c.name||'').toLowerCase().includes(q) && !(c.agency||'').toLowerCase().includes(q) &&
+        !(c.province||'').toLowerCase().includes(q) && !(c.municipality||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  list.sort((a,b) => {
+    if (sort==='risk')         return (a.health_score??-1) - (b.health_score??-1);
+    if (sort==='health_desc')  return (b.health_score??-1) - (a.health_score??-1);
+    if (sort==='progress_desc')return (b.progress??-1) - (a.progress??-1);
+    if (sort==='budget_desc')  return (b.budget||0) - (a.budget||0);
+    return (b.project_id||0) - (a.project_id||0);
+  });
+  return list;
+}
+
+/* listen for filter changes */
+['q','f-prov','f-mun','f-sort'].forEach(id => {
+  const el = PT.$('#'+id); if (el) el.addEventListener('input', () => { updateCounts(); renderCards(filteredCards()); });
+});
+PT.$$('#life-chips .fchip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeLife = btn.dataset.life;
+    PT.$$('#life-chips .fchip').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+    // sync hash
+    if (activeLife === 'planned') history.replaceState(null,'','#upcoming');
+    else history.replaceState(null,'','#');
+    renderCards(filteredCards());
+  });
+});
+
+/* ============================================================
+   CARD RENDERING
+   ============================================================ */
+function fmtMoney(v) {
+  if (v == null) return L('no_data');
+  if (v >= 1e9) return '₱' + (v/1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return '₱' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return '₱' + (v/1e3).toFixed(1) + 'K';
+  return '₱' + v.toLocaleString();
+}
+function fmtDate(d) { if (!d) return L('no_data'); try { return new Date(d).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}); } catch(e){ return d; } }
+function fmtDateShort(d) { if (!d) return '—'; try { return new Date(d).toLocaleDateString('en-PH',{year:'numeric',month:'short'}); } catch(e){ return d; } }
+
+function lifecycleChip(c) {
+  if (c.lifecycle==='planned')   return `<span class="chip PLANNED">${PT.esc(L('lifecycle_planned'))}</span>`;
+  if (c.lifecycle==='completed') return `<span class="chip ok">${PT.esc(L('lifecycle_completed'))}</span>`;
+  return `<span class="chip info">${PT.esc(L('lifecycle_ongoing'))}</span>`;
+}
+function perfChip(c) {
+  if (!c.has_data || c.lifecycle==='planned') return '';
+  const s = c.performance_status||'';
+  return `<span class="chip ${PT.esc(s)}">${PT.esc(s.replace(/-/g,' '))}</span>`;
+}
+function healthCls(score) {
+  if (score == null) return 'mute';
+  if (score >= 75) return 'LOW';
+  if (score >= 50) return 'MEDIUM';
+  if (score >= 25) return 'HIGH';
+  return 'CRITICAL';
+}
+
+function fmtMoneyFull(v) {
+  if (v == null) return L('no_data');
+  const neg = v < 0 ? '-' : '';
+  return neg + '₱' + Math.abs(Number(v)).toLocaleString('en-PH', {maximumFractionDigits: 0});
+}
+
+function cardHTML(c) {
+  const planned = c.lifecycle === 'planned';
+  const hasData = c.has_data && !planned;
+  const msPct   = c.ms_total ? c.ms_done / c.ms_total * 100 : 0;
+  const actual  = hasData ? (c.progress ?? 0) : msPct;
+  const exp     = c.expected_progress ?? 0;
+  const expPct  = Math.round(Math.min(100, Math.max(0, exp)));
+  const hcls    = hasData ? healthCls(c.health_score) : 'mute';
+  const delay   = c.predicted_delay_days;
+  const delayTxt = !hasData ? L('no_data') : (delay == null ? L('no_data') : (delay <= 0 ? L('on_time') : delay + ' ' + L('days')));
+  const cover   = c.cover;
+  const recUps   = c.recent_updates || [];
+
+  return `<article class="card pcard ${planned ? 'planned' : ''}" data-id="${c.project_id}">
+  <div class="media">
+    ${cover ? `<img loading="lazy" src="${PT.esc(cover)}" alt="${PT.esc(c.name)}">` : `<div class="ph"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="14" width="48" height="36" rx="6"/><circle cx="23" cy="27" r="5"/><polyline points="8,38 22,28 32,36 44,24 56,32"/></svg></div>`}
+    <div style="position:absolute;left:12px;top:12px" class="lc-chip">${lifecycleChip(c)}</div>
+    ${c.photo_count > 1 ? `<span class="count">+${c.photo_count - 1} photos</span>` : ''}
+  </div>
+  <div class="pc-body">
+    <h3><a href="#project/${c.project_id}" class="pcard-link" data-id="${c.project_id}">${PT.esc(c.name)}</a></h3>
+    <div class="pc-meta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      ${PT.esc(c.agency||'—')}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-left:4px"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      ${PT.esc(c.province||'—')}
+    </div>
+    <div class="budget-strip" style="grid-template-columns:1fr">
+      <div class="bs-item"><div class="l">${L('budget_lbl')}</div><div class="v" title="${PT.esc(fmtMoneyFull(c.budget))}">${fmtMoney(c.budget)}</div></div>
+    </div>
+    ${planned ? `<div class="planned-note">${PT.ico('calendar')} ${PT.esc(L('lifecycle_planned'))} · ${PT.esc(L('start_lbl'))}: ${fmtDateShort(c.start_date)} · ${fmtMoney(c.budget)}</div>
+    <div class="p-labels"><span>${L('ms_done_lbl')}: <b>${c.ms_done} / ${c.ms_total}</b></span></div>` : `
+    <div>
+      <div class="pbar" role="progressbar" aria-valuenow="${actual}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress: ${actual}%">
+        <i style="width:${Math.min(100,Math.max(0,actual))}%"></i>
+        ${hasData && expPct > 0 ? `<u style="left:${Math.min(98,expPct)}%" title="${L('expected')}: ${expPct}%" aria-label="Expected ${expPct}%"></u>` : ''}
+      </div>
+      <div class="p-labels"><span>${L('progress')}: <b>${actual.toFixed(1)}%</b></span>${hasData ? `<span>${L('expected')}: ${expPct}%</span>` : ''}</div>
+      <div class="p-labels"><span>${L('ms_done_lbl')}: <b>${c.ms_done} / ${c.ms_total}</b></span></div>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="l">${L('health')}</div>
+        <div class="v">${hasData ? PT.ring(c.health_score, {cls:hcls,text:c.health_score}) : '—'}</div>
+      </div>
+      <div class="metric">
+        <div class="l">${L('delay')}</div>
+        <div class="v${hasData && delay != null && delay > 0 ? ' delay-bad' : ''}">${PT.esc(delayTxt)}</div>
+      </div>
+    </div>
+    ${delayNoteHTML(c)}
+    ${recUps.length ? `<div class="recent-ups">
+      <div class="ru-head"><span>${L('recent_up_lbl')} (${c.update_count})</span></div>
+      ${recUps.map(u => `<div class="ru-row" style="flex-direction:column;gap:2px">
+        <div style="display:flex;justify-content:space-between;gap:8px;width:100%"><span>${fmtDate(u.report_date)}</span><b>${u.progress.toFixed(0)}%</b></div>
+        ${u.description ? `<div class="muted" style="font-size:.73rem;line-height:1.35">${PT.esc(u.description)}</div>` : ''}
+      </div>`).join('')}
+    </div>` : ''}
+    ${c.spark && c.spark.length > 1 ? `<div style="display:flex;align-items:center;gap:var(--s2)">${PT.spark(c.spark)}<span class="xs muted">${L('spark_lbl')}</span></div>` : ''}
+    `}
+    <div class="pc-actions">
+      <button class="btn primary sm pcard-link" data-id="${c.project_id}" aria-label="Details for ${PT.esc(c.name)}">${L('btn_detail')}</button>
+      ${hasData ? `<button class="btn sm pcard-ai" data-id="${c.project_id}" aria-label="AI Analysis for ${PT.esc(c.name)}">${L('btn_ai')}</button>` : ''}
+      <button class="btn sm pcard-report" data-id="${c.project_id}" data-name="${PT.esc(c.name)}" aria-label="Report concern for ${PT.esc(c.name)}"><span class="sr">Report</span>${PT.ico('flag')}</button>
+    </div>
+    <div class="xs muted" style="margin-top:4px">
+      <span>${L('last_update')}</span> ${fmtDate(c.last_update)}
+      <button class="btn ghost sm" style="padding:2px 8px;min-height:0;float:right" data-share="${c.project_id}" aria-label="Copy link">${PT.ico('link')}</button>
+    </div>
+  </div>
+</article>`;
+}
+
+function renderCards(list) {
+  const grid = PT.$('#cards-grid');
+  const empty = PT.$('#cards-empty');
+  const lbl = PT.$('#cards-label');
+  if (lbl) lbl.textContent = list.length + ' ' + (lang === 'fil' ? 'Proyekto' : list.length === 1 ? 'Project' : 'Projects');
+  if (!list.length) {
+    grid.innerHTML = '';
+    empty.style.display = '';
+    PT.$('#empty-title').textContent = L('empty_no_projects');
+    PT.$('#empty-sub').textContent = L('empty_try');
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = list.map(cardHTML).join('');
+  // animate rings
+  PT.$$('.ring-fg').forEach(el => { const v = el.style.strokeDasharray; el.style.strokeDasharray = '0 164'; requestAnimationFrame(() => el.style.strokeDasharray = v); });
+}
+
+/* ============================================================
+   DELEGATED EVENTS
+   ============================================================ */
+document.addEventListener('click', e => {
+  // Language toggle (data-lang="en"|"fil")
+  const lb = e.target.closest('[data-lang]');
+  if (lb) { setLang(lb.dataset.lang); return; }
+  // Theme toggle
+  if (e.target.closest('[data-action="theme"]')) { PT.toggleTheme(); return; }
+  // Generic reload (cards-err retry)
+  if (e.target.closest('[data-action="reload"]')) { loadAll(); return; }
+  // Detail retry (safe — ID comes from data-attr, not innerHTML)
+  const retry = e.target.closest('[data-det-retry]');
+  if (retry) { const id = parseInt(retry.dataset.detRetry, 10); if (id) openDetail(id); return; }
+  // Dialog close
+  if (e.target.closest('[data-dlg-close]')) { const dlg = e.target.closest('dialog'); if (dlg) dlg.close(); return; }
+  // pcard detail link
+  const dl = e.target.closest('.pcard-link');
+  if (dl) { e.preventDefault(); const id = parseInt(dl.dataset.id, 10); if (id) { history.pushState({s:1},'',`#project/${id}`); openDetail(id); } return; }
+  // AI analysis shortcut
+  const ai = e.target.closest('.pcard-ai');
+  if (ai) { e.preventDefault(); const id = parseInt(ai.dataset.id, 10); if (id) { history.pushState({s:1},'',`#project/${id}`); openDetail(id, true); } return; }
+  // Report
+  const rp = e.target.closest('.pcard-report');
+  if (rp) { openReport(parseInt(rp.dataset.id,10), rp.dataset.name||''); return; }
+  // Share
+  const sh = e.target.closest('[data-share]');
+  if (sh) { const url = location.origin + location.pathname + '#project/' + sh.dataset.share; navigator.clipboard?.writeText(url).then(() => PT.toast(L('share_ok'),'ok')).catch(() => PT.toast(url)); return; }
+  // Nav links
+  const na = e.target.closest('.nav a');
+  if (na) {
+    const h = na.getAttribute('href');
+    if (h === '#' || h === '#upcoming' || h === '#about') { e.preventDefault(); location.hash = h === '#' ? '' : h; route(); }
+  }
+  // brand link → home
+  if (e.target.closest('#brand-link')) { e.preventDefault(); history.pushState({s:1},'','#'); showView('dash'); activeLife=''; PT.$$('#life-chips .fchip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.life===''?'true':'false')); if(allCards.length) renderCards(filteredCards()); return; }
+  // back button in detail
+  if (e.target.closest('#det-back')) { history.back(); return; }
+  // gallery tabs
+  const gt = e.target.closest('[data-galtab]');
+  if (gt) {
+    const pane = gt.dataset.galtab;
+    PT.$$('.gal-btn').forEach(b=>b.setAttribute('aria-pressed','false'));
+    gt.setAttribute('aria-pressed','true');
+    PT.$$('.gal-pane').forEach(p=>p.classList.toggle('on', p.dataset.galpane===pane));
+    return;
+  }
+});
+
+/* ============================================================
+   DETAIL VIEW
+   ============================================================ */
+async function openDetail(id, scrollToAI) {
+  const det = PT.$('#det');
+  const content = PT.$('#det-content');
+  content.innerHTML = '<div class="card sk" style="height:200px;margin-bottom:var(--s4)"></div><div class="card sk" style="height:300px"></div>';
+  showView('det');
+  document.documentElement.scrollTop = 0;
+  try {
+    const d = await API('project_detail', {q:'&id='+id});
+    currentDet = d;
+    renderDetail(d, scrollToAI);
+  } catch(e) {
+    content.innerHTML = `<div class="errstate"><b>${L('err_load')}</b><button class="btn primary" data-det-retry="${id}">${L('retry')}</button></div>`;
+  }
+}
+
+// ----- "Why is this project delayed?" : plain-language reasons built only from the project's own records -----
+const WHY = {
+  en: {
+    t_late: 'Why is this project delayed?', t_done: 'Why did this project finish late?', t_watch: 'Signs of delay to watch',
+    intro: "These reasons come from the project's own records: milestones, weekly updates and risk reports.",
+    behind: (a, b, g) => a + '% of the work is done, but ' + b + '% should be done by today. That is ' + g + ' points behind schedule.',
+    behind_h: 'Behind schedule',
+    behindDays: (done, plan, n) => 'Today the plan says ' + plan + '% should be done, but only ' + done + '% is done. That is about ' + n + ' days behind the plan.',
+    pastEnd: d => 'The planned end date was ' + d + ' and the project is not finished yet.', pastEnd_h: 'Past the planned end date',
+    doneLate: (n, e, f) => 'The planned end date was ' + e + '. The last milestone was finished on ' + f + ', which is ' + n + ' days late.', doneLate_h: 'Finished late',
+    ms_h: 'Milestones that ran late',
+    msNow: (t, d, n) => t + ': due ' + d + ', still not done (' + n + ' days late).',
+    msDone: (t, d, n) => t + ': due ' + d + ', finished ' + n + ' days late.',
+    risk_h: 'Notes from the project team', resolved: 'resolved',
+    pred_h: 'Expected finish', pred: (n, d) => 'At the current pace, the project may finish about ' + n + ' days after the planned end date (around ' + d + ').',
+    none: 'No detailed reason has been recorded yet. The project team should add a risk report that explains the delay.',
+    note_behind: g => g + ' points behind schedule', note_ms: n => n + (n === 1 ? ' milestone' : ' milestones') + ' late', note_pre: 'Delayed', see: 'See why'
+  },
+  fil: {
+    t_late: 'Bakit naantala ang proyektong ito?', t_done: 'Bakit huli natapos ang proyektong ito?', t_watch: 'Mga senyales ng pagkaantala',
+    intro: 'Galing ang mga dahilang ito sa mismong talaan ng proyekto: mga milestone, lingguhang ulat at ulat ng panganib.',
+    behind: (a, b, g) => a + '% pa lang ang tapos, pero dapat ay ' + b + '% na sa ngayon. Huli ito ng ' + g + ' puntos sa iskedyul.',
+    behind_h: 'Huli sa iskedyul',
+    behindDays: (done, plan, n) => 'Ayon sa plano, dapat ' + plan + '% na ang tapos ngayon, pero ' + done + '% pa lang. Huli ito ng mga ' + n + ' araw sa plano.',
+    pastEnd: d => 'Ang takdang katapusan ay ' + d + ' at hindi pa tapos ang proyekto.', pastEnd_h: 'Lampas na sa takdang katapusan',
+    doneLate: (n, e, f) => 'Ang takdang katapusan ay ' + e + '. Natapos ang huling milestone noong ' + f + ', ' + n + ' araw na huli.', doneLate_h: 'Huli natapos',
+    ms_h: 'Mga milestone na naantala',
+    msNow: (t, d, n) => t + ': dapat tapos noong ' + d + ', hindi pa rin tapos (' + n + ' araw na huli).',
+    msDone: (t, d, n) => t + ': dapat tapos noong ' + d + ', natapos nang ' + n + ' araw na huli.',
+    risk_h: 'Mga tala ng pangkat ng proyekto', resolved: 'naayos na',
+    pred_h: 'Inaasahang pagtatapos', pred: (n, d) => 'Sa kasalukuyang bilis, maaaring matapos ang proyekto nang mga ' + n + ' araw pagkatapos ng takdang katapusan (mga ' + d + ').',
+    none: 'Wala pang naitalang detalyadong dahilan. Dapat magdagdag ang pangkat ng proyekto ng ulat ng panganib na nagpapaliwanag sa pagkaantala.',
+    note_behind: g => 'huli ng ' + g + ' puntos', note_ms: n => n + ' milestone ang huli', note_pre: 'Naantala', see: 'Tingnan kung bakit'
+  }
+};
+const dayNum = s => Math.floor(new Date(String(s).slice(0, 10)).getTime() / 86400000);
+const todayNum = () => Math.floor(Date.now() / 86400000);
+
+function whyDelayHTML(p, d) {
+  if (p.lifecycle === 'planned') return '';
+  const T = WHY[lang === 'fil' ? 'fil' : 'en'], today = todayNum(), ms = d.milestones || [], risks = d.risks || [], pred = d.prediction;
+  const completed = p.lifecycle === 'completed';
+  const items = [];
+  const lastDone = ms.filter(m => m.status === 'completed' && m.actual_date).map(m => m.actual_date).sort().pop();
+  const endLate = completed && lastDone && p.end_date ? dayNum(lastDone) - dayNum(p.end_date) : 0;
+  const gap = p.progress_variance != null && p.progress_variance < -5 ? Math.round(-p.progress_variance) : 0;
+  const pastEnd = !completed && p.end_date && today > dayNum(p.end_date);
+  const late = ms.map(m => {
+    if (!m.expected_date) return null;
+    if (m.status === 'delayed' || m.status === 'overdue') return { m, days: today - dayNum(m.expected_date), open: true };
+    if (m.status === 'completed' && m.actual_date) return { m, days: dayNum(m.actual_date) - dayNum(m.expected_date), open: false };
+    return null;
+  }).filter(x => x && x.days >= 1).sort((a, b) => b.days - a.days).slice(0, 5);
+  const causes = risks.filter(r => !/^Delayed Milestone:/.test(r.title || '') && (completed || r.severity !== 'completed') && (r.description || r.title));
+  const predLate = !completed && pred && pred.delay != null && pred.delay >= 14;
+  if (!(gap || pastEnd || endLate >= 1 || late.length || predLate)) return '';
+  const behindNow = !!(gap || pastEnd || late.some(x => x.open));   // false = on track today, but the records show warning signs
+
+  if (endLate >= 1) items.push('<li><b>' + T.doneLate_h + '.</b> ' + PT.esc(T.doneLate(endLate, fmtDate(p.end_date), fmtDate(lastDone))) + '</li>');
+  if (gap) {
+    // The date on which the plan (straight line from start to end) reaches today's progress; days behind = today minus that date.
+    const s0 = dayNum(p.start_date), e0 = dayNum(p.end_date), pr = p.progress ?? 0;
+    const planDay = Math.round(s0 + pr / 100 * (e0 - s0)), n = today - planDay;
+    items.push('<li><b>' + T.behind_h + '.</b> ' + PT.esc(n >= 1 ? T.behindDays(Math.round(pr), Math.round(p.expected_progress ?? 0), n) : T.behind(Math.round(pr), Math.round(p.expected_progress ?? 0), gap)) + '</li>');
+  }
+  if (pastEnd) items.push('<li><b>' + T.pastEnd_h + '.</b> ' + PT.esc(T.pastEnd(fmtDate(p.end_date))) + '</li>');
+  if (late.length) items.push('<li><b>' + T.ms_h + '.</b><ul>' + late.map(x => '<li>' + PT.esc((x.open ? T.msNow : T.msDone)(x.m.title, fmtDate(x.m.expected_date), x.days)) + '</li>').join('') + '</ul></li>');
+  if (causes.length) items.push('<li><b>' + T.risk_h + '.</b><ul>' + causes.slice(0, 5).map(r => '<li>' + PT.esc(r.title || '') + (r.severity === 'completed' ? ' <span class="muted">(' + T.resolved + ')</span>' : '') + (r.description ? ': <span class="muted">' + PT.esc(r.description) + '</span>' : '') + '</li>').join('') + '</ul></li>');
+  if (predLate) items.push('<li><b>' + T.pred_h + '.</b> ' + PT.esc(T.pred(pred.delay, fmtDate(pred.projected_finish))) + '</li>');
+  return '<section class="why-delay" aria-labelledby="why-title"><h2 id="why-title">' + PT.ico('alert') + ' ' + PT.esc(completed ? T.t_done : (behindNow ? T.t_late : T.t_watch)) + '</h2><p class="xs muted">' + PT.esc(T.intro) + '</p><ul class="why-list">' + items.join('') + '</ul></section>';
+}
+
+function delayNoteHTML(c) {
+  if (c.lifecycle === 'planned') return '';
+  const T = WHY[lang === 'fil' ? 'fil' : 'en'];
+  const gap = c.has_data && c.progress_variance != null && c.progress_variance < -5 ? Math.round(-c.progress_variance) : 0;
+  const parts = [];
+  if (gap) parts.push(T.note_behind(gap));
+  if (c.ms_late > 0) parts.push(T.note_ms(c.ms_late));
+  if (!parts.length) return '';
+  return '<div class="delay-note">' + PT.ico('alert') + '<span><b>' + T.note_pre + ':</b> ' + PT.esc(parts.join(' · ')) + '. <a href="#project/' + c.project_id + '" class="pcard-link" data-id="' + c.project_id + '">' + T.see + '</a></span></div>';
+}
+
+// ----- Plain-language notes under the two analytics charts. Every sentence is built from the project's own numbers. -----
+const EXPL = {
+  en: {
+    h: 'What this chart means',
+    perf_how: 'The grey line is the plan: where the project should be on each day. The teal line is the real progress, counted from finished milestones. The dashed blue line is a guess of the finish if work continues at the same speed.',
+    ahead: n => 'Today the project is ahead of the plan by about ' + n + ' points.',
+    behind: n => 'Today the project is behind the plan by about ' + n + ' points. The teal line is below the grey line.',
+    near: 'Today the project is close to the plan.',
+    done: 'The project is finished.',
+    fin_late: (n, d) => 'If work continues at this speed, it may finish about ' + n + ' days after the planned end date (around ' + d + ').',
+    fin_ok: 'If work continues at this speed, it should finish on or before the planned end date.',
+    fin_none: 'There are not enough weekly updates for a finish estimate yet. At least 3 updates on different days are needed.',
+    fin_bad: 'The progress has stopped or gone down, so a finish date cannot be estimated.',
+    health_how: 'Each dot is the health score after one report. 100 is the best. Points are lost when work is behind the plan, when the end date has passed, when milestones are late, or when risks are reported. Green (75 to 100): low concern. Yellow (50 to 75): medium. Orange (25 to 50): high. Red (below 25): critical.',
+    now: (s, lv) => 'The latest score is ' + s + ', which is ' + lv + ' concern.',
+    lv: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high', CRITICAL: 'critical' },
+    up: n => 'The score went up by ' + n + ' points since the first report.',
+    down: n => 'The score went down by ' + n + ' points since the first report.',
+    flat: 'The score is about the same as at the first report.',
+    main: 'Main reason for lost points: '
+  },
+  fil: {
+    h: 'Ano ang ibig sabihin ng chart na ito',
+    perf_how: 'Ang kulay abong linya ang plano: kung nasaan dapat ang proyekto sa bawat araw. Ang berdeng-asul na linya ang tunay na progreso, binibilang mula sa mga natapos na milestone. Ang putol-putol na asul na linya ay hula sa katapusan kung pareho pa rin ang bilis ng trabaho.',
+    ahead: n => 'Ngayon, mas maaga ang proyekto sa plano ng mga ' + n + ' puntos.',
+    behind: n => 'Ngayon, huli ang proyekto sa plano ng mga ' + n + ' puntos. Nasa ibaba ng abong linya ang berdeng-asul na linya.',
+    near: 'Ngayon, malapit sa plano ang proyekto.',
+    done: 'Tapos na ang proyekto.',
+    fin_late: (n, d) => 'Kung pareho pa rin ang bilis, maaaring matapos ito nang mga ' + n + ' araw pagkatapos ng takdang katapusan (mga ' + d + ').',
+    fin_ok: 'Kung pareho pa rin ang bilis, dapat matapos ito sa o bago ang takdang katapusan.',
+    fin_none: 'Kulang pa ang lingguhang update para sa hula ng katapusan. Kailangan ng hindi bababa sa 3 update sa magkakaibang araw.',
+    fin_bad: 'Huminto o bumaba ang progreso, kaya hindi mahulaan ang petsa ng katapusan.',
+    health_how: 'Ang bawat tuldok ay ang health score pagkatapos ng isang ulat. Ang 100 ang pinakamataas. Nababawasan ang puntos kapag huli sa plano, lampas na sa takdang katapusan, may huling milestone, o may naiulat na panganib. Berde (75 hanggang 100): mababang alalahanin. Dilaw (50 hanggang 75): katamtaman. Kahel (25 hanggang 50): mataas. Pula (mas mababa sa 25): kritikal.',
+    now: (s, lv) => 'Ang pinakabagong score ay ' + s + ', na ' + lv + ' na alalahanin.',
+    lv: { LOW: 'mababang', MEDIUM: 'katamtamang', HIGH: 'mataas na', CRITICAL: 'kritikal na' },
+    up: n => 'Tumaas ang score ng ' + n + ' puntos mula sa unang ulat.',
+    down: n => 'Bumaba ang score ng ' + n + ' puntos mula sa unang ulat.',
+    flat: 'Halos pareho ang score kumpara sa unang ulat.',
+    main: 'Pangunahing dahilan ng nawalang puntos: '
+  }
+};
+function explainBox(parts, how) {
+  return '<div class="chart-explain"><b>' + PT.ico('chart') + ' ' + EXPL[lang === 'fil' ? 'fil' : 'en'].h + '</b><p>' + parts.map(PT.esc).join(' ') + '</p><p class="xs muted">' + PT.esc(how) + '</p></div>';
+}
+function perfExplainHTML(p, pred, completed) {
+  const T = EXPL[lang === 'fil' ? 'fil' : 'en'], parts = [];
+  if (completed) parts.push(T.done);
+  else if (p.progress != null && p.expected_progress != null) {
+    const g = p.progress - p.expected_progress;
+    parts.push(g >= 5 ? T.ahead(Math.round(g)) : g <= -5 ? T.behind(Math.round(-g)) : T.near);
+  }
+  if (!completed && pred) {
+    if (pred.delay != null && pred.delay >= 1) parts.push(T.fin_late(pred.delay, fmtDate(pred.projected_finish)));
+    else if (pred.delay === 0 || pred.delay === 0.0) parts.push(T.fin_ok);
+    else if (pred.code === 'STALLED' || pred.code === 'DECLINING') parts.push(T.fin_bad);
+    else parts.push(T.fin_none);
+  }
+  return explainBox(parts, T.perf_how);
+}
+function healthExplainHTML(hist, an) {
+  const T = EXPL[lang === 'fil' ? 'fil' : 'en'], parts = [], last = hist[hist.length - 1], first = hist[0];
+  if (an && last) parts.push(T.now(Math.round(last.health), T.lv[an.risk_level] || an.risk_level));
+  const dlt = Math.round(last.health - first.health);
+  parts.push(dlt >= 5 ? T.up(dlt) : dlt <= -5 ? T.down(-dlt) : T.flat);
+  const top = ((an && an.factor_details) || []).filter(f => f.points > 0).sort((a, b) => b.points - a.points)[0];
+  if (top) parts.push(T.main + (lang === 'fil' ? top.reason_fil || top.fil : top.reason || top.en));
+  return explainBox(parts, T.health_how);
+}
+
+function renderDetail(d, scrollToAI) {
+  const p = d.project;
+  const an = d.analytics;
+  const pred = d.prediction;
+  const updates = d.updates || [];
+  const hist = d.risk_history || [];
+  const ms = d.milestones || [];
+  const risks = d.risks || [];
+  const anomalies = d.anomalies || [];
+  const photos = d.photos || [];
+  const reports = d.citizen_reports || [];
+  const planned = p.lifecycle === 'planned';
+  const hasData = p.has_data && !planned;
+  const whyHTML = whyDelayHTML(p, d);
+
+  // Build timeline photos
+  const galKinds = ['planned','progress','completed'];
+  const galLabels = [L('gal_planned'), L('gal_progress'), L('gal_completed')];
+  const galPhotos = {planned:[], progress:[], completed:[]};
+  photos.forEach(ph => { if (ph.url && galPhotos[ph.kind]) galPhotos[ph.kind].push(ph); });
+  const galTabs = galKinds.filter(k => galPhotos[k].length > 0);
+
+  // Charts
+  let chartHTML = '';
+  if (hasData && updates.length >= 2) {
+    // date range
+    const dates = updates.map(u => new Date(u.report_date).getTime()).filter(Boolean);
+    const histDates = hist.map(h => new Date(h.date).getTime()).filter(Boolean);
+    const allDates = [...dates, ...histDates];
+    if (allDates.length >= 2) {
+      const x0 = Math.min(...allDates), x1 = Math.max(...allDates);
+      const fmtX = t => { const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate(); };
+
+      // Performance chart: Expected vs Actual
+      const expPts = hist.filter(h=>h.expected!=null).map(h => [new Date(h.date).getTime(), h.expected, `${fmtDate(h.date)}: Expected ${h.expected?.toFixed(1)}%`]);
+      const actPts = updates.map(u => [new Date(u.report_date).getTime(), u.progress, `${fmtDate(u.report_date)}: Actual ${u.progress.toFixed(1)}%`]);
+      const projPts = [];
+      if (pred && pred.projected_finish && pred.code !== 'insufficient') {
+        const last = updates[updates.length-1];
+        if (last) projPts.push([new Date(last.report_date).getTime(), last.progress, '']);
+        projPts.push([new Date(pred.projected_finish).getTime(), 100, `${L('chart_proj')}: ${fmtDate(pred.projected_finish)}`]);
+      }
+      const perfX1 = projPts.length ? Math.max(x1, projPts[projPts.length-1][0]) : x1;
+
+      chartHTML += `<div class="card tight"><h3>${L('sec_perf')}</h3>${PT.lineChart({label:L('sec_perf'),x0,x1:perfX1,y0:0,y1:100,ysuffix:'%',xfmt:fmtX,series:[
+        {name:L('chart_expected'),cls:'muted',pts:expPts,area:false,dots:false},
+        {name:L('chart_actual'), cls:'primary',pts:actPts,area:true,dots:true},
+        ...(projPts.length>1?[{name:L('chart_proj'),cls:'accent',pts:projPts,dash:true,area:false}]:[])
+      ]})}${perfExplainHTML(p, pred, p.lifecycle === 'completed')}</div>`;
+
+      // Health history chart
+      if (hist.length >= 2) {
+        const healthPts = hist.map(h => [new Date(h.date).getTime(), h.health, `${fmtDate(h.date)}: ${L('health')} ${h.health}`]);
+        chartHTML += `<div class="card tight"><h3>${L('chart_risk')}</h3>${PT.lineChart({label:L('chart_risk'),x0,x1,y0:0,y1:100,ysuffix:'',xfmt:fmtX,
+          bands:[{from:75,to:100,cls:'LOW'},{from:50,to:75,cls:'MEDIUM'},{from:25,to:50,cls:'HIGH'},{from:0,to:25,cls:'CRITICAL'}],
+          series:[{name:L('health'),cls:'primary',pts:healthPts,area:true,dots:true}]})}${healthExplainHTML(hist, an)}</div>`;
+      }
+
+    }
+  }
+
+  // Milestones bar
+  const msCounts = {completed:0,pending:0,delayed:0,overdue:0};
+  ms.forEach(m => { if(msCounts[m.status]!==undefined) msCounts[m.status]++; else msCounts['pending']++; });
+  const msTotal = ms.length || 1;
+  const msBarHTML = ms.length ? `<div class="msbar" role="img" aria-label="Milestone breakdown">
+    ${['completed','pending','delayed','overdue'].filter(s=>msCounts[s]).map(s=>`<i class="${s}" style="flex:${msCounts[s]/msTotal}" title="${L('ms_'+s)}: ${msCounts[s]}"></i>`).join('')}
+  </div>` : '';
+
+  // Anomaly timeline
+  const anomTL = anomalies.length ? `<div class="tl">${anomalies.slice(0,10).map(a=>`<div class="tli">
+    <span class="chip ${PT.esc(a.severity||'')}">${PT.esc(a.severity||'')}</span>
+    <span class="sm muted">${fmtDate(a.detected_at)}</span>
+    <p>${PT.esc(lang==='fil' && a.description_fil ? a.description_fil : a.description)}</p>
+    <span class="chip ${PT.esc(a.status||'')}">${PT.esc(a.status||'')}</span>
+  </div>`).join('')}</div>` : `<p class="muted" style="font-size:var(--fs-sm)">${lang==='fil'?'Walang napansin na anomalya.':'No anomalies detected.'}</p>`;
+
+  // AI panel
+  let aiHTML = '';
+  if (hasData && an) {
+    const fds = an.factor_details || [];
+    const ins = (lang==='fil' ? an.insights?.fil : an.insights?.en) || [];
+    const predTxt = pred ? (lang==='fil' ? pred.text?.fil : pred.text?.en) || '' : '';
+    aiHTML = `<div class="ai-panel" id="ai-section">
+      <h3>${L('sec_ai')}</h3>
+      ${pred ? `<div class="item"><b>${L('sec_pred')}:</b> ${PT.esc(predTxt)}
+        ${pred.confidence ? `<span class="chip ${pred.confidence==='high'?'ok':pred.confidence==='medium'?'warn':'mute'}">${PT.esc(L('conf_'+pred.confidence))}</span>` : ''}
+        ${pred.r2!=null ? `<span class="xs muted">R²=${pred.r2.toFixed(2)}</span>` : ''}
+      </div>` : ''}
+      ${ins.length ? `<div class="item"><b>${L('sec_insights')}</b><ul class="bul">${ins.map(s=>`<li>${PT.esc(s)}</li>`).join('')}</ul></div>` : ''}
+      ${fds.length ? `<div><b>${L('sec_factors')}</b>${fds.map(f=>`<div class="factor">
+        <div class="frow"><span>${PT.esc(lang==='fil'?f.name_fil||f.name:f.name)}</span><span class="xs muted">${f.score??0}/${f.max??0} pts</span></div>
+        <div class="fb"><i style="width:${f.max?Math.round((f.score||0)/f.max*100):0}%"></i></div>
+        <div class="why">${PT.esc(lang==='fil'?f.reason_fil||f.reason:f.reason)}</div>
+      </div>`).join('')}</div>` : ''}
+    </div>`;
+  } else if (planned) {
+    aiHTML = `<div class="ai-panel"><p class="muted">${L('no_analytics')}</p></div>`;
+  }
+
+  // Gallery
+  let galHTML = '';
+  if (galTabs.length) {
+    galHTML = `<h2 class="sec-title">${L('sec_photos')}</h2>
+    <div class="gal-tabs" role="tablist">
+      ${galTabs.map((k,i)=>`<button class="btn sm gal-btn" data-galtab="${k}" aria-pressed="${i===0?'true':'false'}" role="tab">${PT.esc(galLabels[galKinds.indexOf(k)])}</button>`).join('')}
+    </div>
+    ${galTabs.map((k,i)=>`<div class="gal-pane ${i===0?'on':''}" data-galpane="${k}" data-lbgroup>
+      ${galPhotos[k].map(ph=>`<a class="thumb" href="${PT.esc(ph.url)}" data-lb="${PT.esc(ph.url)}" data-cap="${PT.esc(ph.caption||'')}" style="width:140px;height:105px;display:inline-block;margin:4px;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)">
+        <img loading="lazy" src="${PT.esc(ph.url)}" alt="${PT.esc(ph.caption||L('sec_photos'))}">
+      </a>`).join('')}
+    </div>`).join('')}`;
+  }
+
+  // Citizen reports
+  const verReps = reports.length ? reports.map(r=>`<div class="item">
+    <div class="row between"><span class="chip ${r.status==='verified'?'ok':''}">${PT.esc(r.category)}</span><span class="xs muted">${fmtDate(r.created_at)}</span></div>
+    <p style="margin-top:4px">${PT.esc(r.message)}</p>
+    ${r.photos && r.photos.length ? PT.thumbs(r.photos,[]) : ''}
+  </div>`).join('') : `<p class="muted sm">${L('no_verified')}</p>`;
+
+  // Assemble
+  const scoreRing = hasData ? PT.ring(p.health_score, {big:true, cls:healthCls(p.health_score), label:`Health ${p.health_score}`}) : '';
+  const upsRev     = [...updates].reverse();
+  const updatesHTML = `<div class="card tight">
+    <h2 class="sec-title" style="margin-top:0">${L('sec_updates')} (${updates.length})</h2>
+    ${upsRev.length ? `<div class="tw"><table>
+      <thead><tr>
+        <th>${L('up_date')}</th>
+        <th>${L('up_prog')}</th>
+        <th>${L('up_desc')}</th>
+        <th>${L('up_proof')}</th>
+      </tr></thead>
+      <tbody>${upsRev.map(u => `<tr>
+        <td class="nowrap"><b>${fmtDate(u.report_date)}</b></td>
+        <td><span class="chip info">${u.progress.toFixed(1)}%</span></td>
+        <td class="sm">${u.description ? PT.esc(u.description) : '<span class="muted">—</span>'}</td>
+        <td>${u.proofs && u.proofs.length ? PT.thumbs(u.proofs, []) : '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : `<p class="sm muted">${L('no_updates')}</p>`}
+  </div>`;
+
+  PT.$('#det-content').innerHTML = `
+<div class="dhead card">
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:var(--s2)">
+    <div>${lifecycleChip(p)} ${perfChip(p)}</div>
+    <div class="row" style="gap:var(--s2)">
+      ${hasData ? scoreRing : ''}
+      <button class="btn sm" data-share="${p.project_id}">${PT.ico('link')} ${L('share')}</button>
+      <button class="btn sm pcard-report" data-id="${p.project_id}" data-name="${PT.esc(p.name)}">${PT.ico('flag')} Report</button>
+    </div>
+  </div>
+  <h1 id="det-name">${PT.esc(p.name)}</h1>
+  <div class="row" style="margin-top:var(--s2);gap:var(--s3);flex-wrap:wrap">
+    <span class="sm muted">${PT.esc(L('agency_lbl'))}: <b>${PT.esc(p.agency||'—')}</b></span>
+    <span class="sm muted">${PT.esc(L('province_lbl'))}: <b>${PT.esc(p.province||'—')} ${p.municipality?'/ '+p.municipality:''}</b></span>
+    <span class="sm muted">${L('start_lbl')}: <b>${fmtDate(p.start_date)}</b></span>
+    <span class="sm muted">${L('end_lbl')}: <b>${fmtDate(p.end_date)}</b></span>
+  </div>
+  <div class="budget-strip" style="margin-top:var(--s3);padding:12px 16px;grid-template-columns:1fr">
+    <div class="bs-item"><div class="l">${L('budget_lbl')}</div><div class="v" style="font-size:var(--fs-lg)">${fmtMoneyFull(p.budget)}</div></div>
+  </div>
+  ${(() => { const pct = hasData ? (p.progress ?? 0) : (p.ms_total ? p.ms_done / p.ms_total * 100 : 0); return `<div class="total-prog">
+    <div class="row between"><b>${PT.esc(L('total_prog_lbl'))}</b><b class="tp-pct">${pct.toFixed(1)}%</b></div>
+    <div class="pbar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="${PT.esc(L('total_prog_lbl'))}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>
+    <div class="xs muted" style="margin-top:4px">${PT.esc(L('ms_done_lbl'))}: ${p.ms_done} / ${p.ms_total}</div></div>`; })()}
+  ${p.description ? `<p style="margin-top:var(--s3);color:var(--muted)">${PT.esc(p.description)}</p>` : ''}
+  ${p.latitude != null && p.longitude != null ? `<div class="proj-map">
+    <div class="row between" style="margin-bottom:var(--s2)"><b>${PT.esc(L('map_lbl'))}${p.location ? ': <span class="muted" style="font-weight:500">' + PT.esc(p.location) + '</span>' : ''}</b>
+      <a class="sm" href="${PT.mapLink(p.latitude, p.longitude)}" target="_blank" rel="noopener">${PT.esc(L('open_map'))}</a></div>
+    <iframe title="${PT.esc(L('map_lbl'))}" src="${PT.mapSrc(p.latitude, p.longitude)}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+  </div>` : ''}
+</div>
+
+${whyHTML}
+<div class="det-cols" style="margin-top:var(--s5)">
+  <div class="stack">
+    ${galHTML}
+    ${updatesHTML}
+    ${chartHTML ? `<div class="stack">${chartHTML}</div>` : ''}
+
+    <div class="card tight">
+      <h2 class="sec-title">${L('sec_milestones')}</h2>
+      ${msBarHTML}
+      <ul class="clean">${ms.length ? ms.map(m=>`<li class="item">
+        <div class="row between"><b>${PT.esc(m.title)}</b><span class="chip ${m.status==='completed'?'ok':m.status==='delayed'?'warn':m.status==='overdue'?'bad':''}">${PT.esc(L('ms_'+m.status)||m.status)}</span></div>
+        <div class="row sm muted" style="gap:var(--s3)">
+          <span>${L('expected')}: ${fmtDate(m.expected_date)}</span>
+          ${m.actual_date ? `<span>${L('ms_completed')}: ${fmtDate(m.actual_date)}</span>` : ''}
+        </div>
+        ${m.description ? `<p class="sm" style="margin-top:4px">${PT.esc(m.description)}</p>` : ''}
+        ${m.proofs && m.proofs.length ? PT.thumbs(m.proofs,[]) : ''}
+      </li>`).join('') : `<li class="sm muted">${lang==='fil'?'Walang naitalang milestone.':'No milestones recorded.'}</li>`}</ul>
+    </div>
+
+    <div class="card tight">
+      <h2 class="sec-title">${L('sec_risks')}</h2>
+      <ul class="clean">${risks.length ? risks.map(r=>{
+        const sv = r.severity||'low';
+        const cls = sv==='completed'?'ok':(sv==='high'||sv==='H')?'bad':(sv==='medium'||sv==='M')?'warn':sv==='critical'?'CRITICAL':'info';
+        return `<li class="item">
+        <div class="row between"><b>${PT.esc(r.title)}</b><span class="chip ${cls}">${PT.esc(L('sev_'+sv)||sv)}</span></div>
+        <div class="sm muted">${fmtDate(r.reported_date)}</div>
+        ${r.description ? `<p class="sm" style="margin-top:4px">${PT.esc(r.description)}</p>` : ''}
+        ${r.proofs && r.proofs.length ? PT.thumbs(r.proofs,[]) : ''}
+      </li>`;}).join('') : `<li class="sm muted">${lang==='fil'?'Walang naitalang panganib.':'No risks logged.'}</li>`}</ul>
+    </div>
+
+    <div class="card tight">
+      <h2 class="sec-title">${L('sec_anomalies')}</h2>
+      ${anomTL}
+    </div>
+
+    <div class="card tight">
+      <h2 class="sec-title">${L('sec_reports')}</h2>
+      ${verReps}
+    </div>
+  </div>
+
+  <div class="stack" style="position:sticky;top:72px">
+    ${aiHTML}
+    ${hasData ? `
+    <div class="card tight">
+      <div class="row between">
+        <span class="sm muted">${L('last_update')} ${fmtDate(p.last_update)}</span>
+      </div>
+      <div style="margin-top:var(--s2)">
+        <div class="metrics">
+          <div class="metric"><div class="l">${L('progress')}</div><div class="v">${p.progress!=null ? p.progress.toFixed(1)+'%' : '—'}</div></div>
+          <div class="metric"><div class="l">${L('ms_done_lbl')}</div><div class="v">${p.ms_done} / ${p.ms_total}</div></div>
+          <div class="metric"><div class="l">${L('expected')}</div><div class="v">${p.expected_progress!=null ? p.expected_progress.toFixed(1)+'%' : '—'}</div></div>
+        </div>
+      </div>
+    </div>` : ''}
+  </div>
+</div>`;
+
+  if (scrollToAI) { const ai = PT.$('#ai-section'); if (ai) setTimeout(()=>ai.scrollIntoView({behavior:'smooth',block:'start'}), 200); }
+}
+
+/* ============================================================
+   CITIZEN REPORT DIALOG
+   ============================================================ */
+function openReport(pid, name) {
+  PT.$('#r-pid').value = pid;
+  PT.$('#r-pname').value = name;
+  PT.$('#r-msg').value = '';
+  PT.$('#rdlg').querySelector('[name=contact]').value = '';
+  PT.$('#rdlg').querySelector('[name=photo]').value = '';
+  // Apply current language
+  PT.$('#rdlg-title').textContent = L('report_title');
+  PT.$('#rdlg').showModal();
+}
+
+PT.$('#rdlg-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = PT.$('#r-submit');
+  btn.disabled = true;
+  btn.textContent = '…';
+  const fd = new FormData(e.target);
+  try {
+    await API('report_submit', {body: fd});
+    PT.$('#rdlg').close();
+    PT.toast(L('r_ok'), 'ok');
+  } catch(err) {
+    PT.toast(err.message || L('r_err'), 'err');
+  } finally { btn.disabled = false; btn.textContent = L('r_submit'); }
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+applyLang();
+loadAll();
+// Opened straight on a project (shared link or refresh): put the dashboard underneath, so Back stays on this site.
+if (location.hash && location.hash !== '#' && !(history.state && history.state.s)) {
+  const h = location.hash;
+  history.replaceState({s:1}, '', location.pathname + location.search);
+  history.pushState({s:1}, '', h);
+}
+route();
+</script>
+</body>
+</html>

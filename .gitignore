@@ -1,0 +1,12 @@
+# secrets and local-only files: never publish these
+api/config.php
+deploy/
+*.zip
+*.log
+node_modules/
+.claude/
+
+# uploads: keep only the demo photos, not test uploads
+uploads/*
+!uploads/.htaccess
+!uploads/seed_*.jpg

@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin – AI & Analytics · Project Track PH</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="stylesheet" href="../assets/theme.css?v=19">
+<style>
+/* admin-specific layout */
+.admin-wrap{max-width:1300px;margin:auto;padding:var(--s4) var(--s4) var(--s7)}
+.tabbar{display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:var(--s5);overflow-x:auto;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{border:0;background:none;color:var(--muted);font:600 var(--fs-sm) var(--font);padding:12px 18px;border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+.tabbar button[aria-selected=true]{color:var(--primary);border-color:var(--primary)}
+.tabpane{display:none} .tabpane.on{display:block}
+.section-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)}
+.section-hd h2{font-size:var(--fs-lg);margin:0}
+.filter-row{display:flex;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s3)}
+.filter-row select,.filter-row input{flex:1 1 180px;min-width:0}
+/* table wrapper */
+.tw table{min-width:700px}
+td .chip{font-size:.65rem} td a{font-size:var(--fs-sm)}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s4);margin-bottom:var(--s4)}
+.form-card h3{font-size:var(--fs-md);margin-bottom:var(--s3)}
+/* photo grid in project list */
+.phgrid{display:flex;flex-wrap:wrap;gap:var(--s1)} .phgrid img{width:60px;height:45px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+/* anomaly severity row colors */
+tr.sev-HIGH td{background:var(--bad-bg)} tr.sev-CRITICAL td{background:var(--crit-bg)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border-strong);border-top-color:var(--primary);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="login" style="display:none">
+  <div class="card">
+    <div class="brand" style="margin-bottom:var(--s4)">
+      <img src="../assets/logo.svg" alt="Project Track PH" class="brand-logo">
+      <span style="font-weight:700">Project Track PH · Admin</span>
+    </div>
+    <form id="login-form" style="display:grid;gap:var(--s3)">
+      <label>Username <input type="text" id="lg-user" value="admin" autocomplete="username"></label>
+      <label>Password <input type="password" id="lg-pass" autocomplete="current-password"></label>
+      <button type="submit" class="btn primary" id="lg-btn">Sign in</button>
+      <p id="lg-err" style="color:var(--bad);font-size:var(--fs-sm);display:none"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="admin-app" style="display:none">
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <img src="../assets/logo.svg" alt="Project Track PH" class="brand-logo">
+      <span>AI &amp; Analytics · Admin<small>Project Track PH</small></span>
+    </a>
+    <div class="tools" style="margin-left:auto;gap:var(--s2)">
+      <button type="button" class="chip info" id="test-date-badge" style="cursor:pointer;border:1px solid var(--border);padding:6px 12px" onclick="switchTab('settings')" title="Click to adjust Test Date &amp; Time in Settings"><i data-ic="clock"></i> Date Now: —</button>
+      <span class="sm muted" id="last-run-label">Last run: —</span>
+      <button class="btn sm" id="run-btn" onclick="runAnalytics()">Run analytics</button>
+      <button class="icon-btn" aria-label="Toggle theme" onclick="PT.toggleTheme()">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="btn sm danger" id="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<div class="admin-wrap">
+  <!-- TAB BAR -->
+  <div class="tabbar" role="tablist" id="tabbar">
+    <button role="tab" aria-selected="true"  data-tab="overview"  onclick="switchTab('overview')">Overview</button>
+    <button role="tab" aria-selected="false" data-tab="entry"     onclick="switchTab('entry')">Data entry</button>
+    <button role="tab" aria-selected="false" data-tab="results"   onclick="switchTab('results')">Project results</button>
+    <button role="tab" aria-selected="false" data-tab="anomalies" onclick="switchTab('anomalies')">Anomalies</button>
+    <button role="tab" aria-selected="false" data-tab="alerts"    onclick="switchTab('alerts')">Alerts</button>
+    <button role="tab" aria-selected="false" data-tab="citizenrep"onclick="switchTab('citizenrep')">Citizen reports</button>
+    <button role="tab" aria-selected="false" data-tab="runhist"   onclick="switchTab('runhist')">Run history</button>
+    <button role="tab" aria-selected="false" data-tab="settings"  onclick="switchTab('settings')">Settings</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="tab-overview" class="tabpane on">
+    <div class="grid kpis" id="ov-kpis" style="margin-bottom:var(--s4)">
+      <div class="card kpi sk" style="height:88px"></div>
+      <div class="card kpi sk" style="height:88px"></div>
+      <div class="card kpi sk" style="height:88px"></div>
+      <div class="card kpi sk" style="height:88px"></div>
+    </div>
+    <div class="grid two">
+      <div class="card tight">
+        <h3>Top at-risk projects</h3>
+        <div id="ov-risk"></div>
+      </div>
+      <div class="card tight">
+        <h3>By province</h3>
+        <div id="ov-prov"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA ENTRY -->
+  <div id="tab-entry" class="tabpane">
+    <div class="subtabs" role="group">
+      <button class="btn primary sm" data-sub="projects"  onclick="switchSub('projects')">Projects</button>
+      <button class="btn sm"         data-sub="updates"   onclick="switchSub('updates')">Weekly updates</button>
+      <button class="btn sm"         data-sub="milestones"onclick="switchSub('milestones')">Milestones</button>
+      <button class="btn sm"         data-sub="risks"     onclick="switchSub('risks')">Risk logs</button>
+    </div>
+    <div id="sub-projects"  class="sub-pane">
+      <div class="form-card"><h3 id="proj-form-title">Add new project</h3><div id="proj-form"></div></div>
+      <div class="section-hd"><h2>Projects</h2></div>
+      <div class="tw"><table id="proj-table"><thead><tr><th>ID</th><th>Name</th><th>Agency</th><th>Province</th><th>Status</th><th>Total Budget</th><th>Progress done</th><th>Photos</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="sub-updates"   class="sub-pane" style="display:none">
+      <div class="form-card"><h3>Add new – Weekly updates</h3><p class="sm muted" style="margin-bottom:var(--s3)">Progress is counted automatically from the milestones that are completed by the report date. Add the date and a short note about the work done.</p><div id="upd-form"></div></div>
+      <div class="section-hd"><h2 id="upd-count">Weekly updates</h2>
+        <select id="upd-filter-proj" style="max-width:220px"><option value="">All projects</option></select>
+      </div>
+      <div class="tw"><table id="upd-table"><thead><tr><th>Project</th><th>Date</th><th>Progress % (auto)</th><th>Description</th><th>Proof</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="sub-milestones" class="sub-pane" style="display:none">
+      <div class="form-card"><h3>Add new – Milestone</h3><div id="ms-form"></div></div>
+      <div class="section-hd"><h2 id="ms-count">Milestones</h2>
+        <select id="ms-filter-proj" style="max-width:220px"><option value="">All projects</option></select>
+      </div>
+      <div class="tw"><table id="ms-table"><thead><tr><th>Project</th><th>Title</th><th>Status</th><th>Expected</th><th>Actual</th><th>Proof</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="sub-risks" class="sub-pane" style="display:none">
+      <div class="form-card"><h3>Add new – Risk log</h3><div id="rsk-form"></div></div>
+      <div class="section-hd"><h2 id="rsk-count">Risk logs</h2>
+        <select id="rsk-filter-proj" style="max-width:220px"><option value="">All projects</option></select>
+      </div>
+      <div class="tw"><table id="rsk-table"><thead><tr><th>Project</th><th>Title</th><th>Severity</th><th>Date</th><th>Proof</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- PROJECT RESULTS -->
+  <div id="tab-results" class="tabpane">
+    <div class="section-hd"><h2>Project results</h2><button class="btn sm primary" onclick="loadResults()">Refresh</button></div>
+    <div class="tw"><table id="res-table"><thead><tr><th>Project</th><th>Status</th><th>Health</th><th>Progress</th><th>Expected</th><th>Delay</th><th>Anomalies</th><th>Last computed</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <!-- ANOMALIES -->
+  <div id="tab-anomalies" class="tabpane">
+    <div class="section-hd"><h2>Anomalies</h2><button class="btn sm primary" onclick="loadAnomalies()">Refresh</button></div>
+    <div class="tw"><table id="anom-table"><thead><tr><th>Project</th><th>Type</th><th>Severity</th><th>Detected</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <!-- ALERTS -->
+  <div id="tab-alerts" class="tabpane">
+    <div class="section-hd"><h2>Alerts</h2><button class="btn sm primary" onclick="loadAlerts()">Refresh</button></div>
+    <div class="tw"><table id="alert-table"><thead><tr><th>Project</th><th>Severity</th><th>Message</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <!-- CITIZEN REPORTS -->
+  <div id="tab-citizenrep" class="tabpane">
+    <div class="section-hd"><h2>Citizen reports</h2>
+      <div class="row" style="gap:var(--s2)">
+        <select id="cr-filter-proj" style="max-width:200px"><option value="">All projects</option></select>
+        <select id="cr-filter-status">
+          <option value="">All statuses</option>
+          <option value="new">New</option>
+          <option value="under_review">Under review</option>
+          <option value="verified">Verified</option>
+          <option value="rejected">Rejected</option>
+          <option value="resolved">Resolved</option>
+        </select>
+        <button class="btn sm" onclick="loadReports()">Filter</button>
+      </div>
+    </div>
+    <div class="tw"><table id="cr-table"><thead><tr><th>Project</th><th>Category</th><th>Message</th><th>Photos</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <!-- RUN HISTORY -->
+  <div id="tab-runhist" class="tabpane">
+    <div class="section-hd"><h2>Run history</h2><button class="btn sm primary" onclick="loadRunHist()">Refresh</button></div>
+    <div class="tw"><table id="run-table"><thead><tr><th>ID</th><th>Triggered by</th><th>Projects analyzed</th><th>Errors</th><th>Run at</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="tab-settings" class="tabpane">
+    <div class="card" style="max-width:740px">
+      <h2 style="margin-bottom:var(--s2)"><i data-ic="clock"></i> Test Date &amp; Time Simulator (For Testing)</h2>
+      <p class="sm muted" style="margin-bottom:var(--s3)">The site decides what "today" is. Normally it uses the real date. For a demo, you can pretend it is a later day. Every milestone whose expected date is <b>before</b> that day and is not done becomes <b>Delayed</b> by itself, and a risk log is added. Milestones due <b>after</b> that day stay Pending. To see projects turn delayed, pick a day <b>later</b> than their milestone dates (use the +7 or +30 day buttons).</p>
+      <form id="cfg-form" style="display:grid;gap:var(--s4)">
+        <div class="form-card" style="margin-bottom:0;background:var(--surface-2)">
+          <label class="wide" style="font-size:var(--fs-sm);color:var(--text)">
+            Pretend today is (leave empty to use the real date)
+            <input type="datetime-local" name="as_of_date" id="cfg-as-of" style="max-width:320px;margin-top:4px">
+          </label>
+          <div class="row" style="gap:var(--s2);margin-top:var(--s3);flex-wrap:wrap">
+            <button type="button" class="btn sm" onclick="setTestDateOffset(0)"><i data-ic="clock"></i> Set to Today</button>
+            <button type="button" class="btn sm" onclick="setTestDateOffset(1)"><i data-ic="calendar"></i> +1 Day</button>
+            <button type="button" class="btn sm" onclick="setTestDateOffset(7)"><i data-ic="calendar"></i> +7 Days</button>
+            <button type="button" class="btn sm" onclick="setTestDateOffset(30)"><i data-ic="calendar"></i> +30 Days</button>
+            <button type="button" class="btn sm ghost" onclick="setTestDateOffset(null)"><i data-ic="reset"></i> Reset (Use Real Time)</button>
+          </div>
+          <div class="row" style="margin-top:var(--s3)">
+            <button type="submit" class="btn primary" id="cfg-save-top">Save Test Date &amp; Recompute All</button>
+            <span id="cfg-msg" class="sm muted"></span>
+          </div>
+        </div>
+
+        <div>
+          <details id="cfg-adv"><summary style="cursor:pointer;font-weight:700">Advanced: health score settings</summary>
+          <p class="sm muted" style="margin:var(--s2) 0 var(--s3)">These decide how much each problem lowers a project's health score. The four weights must total 100. Total now: <b id="cfg-wsum">100</b>. You can leave these as they are.</p>
+          <div class="form">
+            <label>Behind schedule <input type="number" name="w_progress" min="0" max="100" step="0.1"></label>
+            <label>Past the end date <input type="number" name="w_timeline" min="0" max="100" step="0.1"></label>
+            <label>Late milestones<input type="number" name="w_milestone" min="0" max="100" step="0.1"></label>
+            <label>Reported risks<input type="number" name="w_risk"     min="0" max="100" step="0.1"></label>
+            <label>Medium risk from (points)<input type="number" name="t_medium"   min="0" max="100" step="1"></label>
+            <label>High risk from (points)<input type="number" name="t_high"     min="0" max="100" step="1"></label>
+            <label>Critical risk from (points)<input type="number" name="t_critical" min="0" max="100" step="1"></label>
+          </div>
+        </details>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn primary" id="cfg-save">Save &amp; recompute all</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div><!-- admin-wrap -->
+</div><!-- admin-app -->
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="../assets/common.js?v=20"></script>
+<script>
+'use strict';
+/* ============================================================
+   GLOBALS
+   ============================================================ */
+const API = PT.makeApi('../api/index.php');
+let csrf = '';
+let projects = [];   // [{id,name}]
+let currentSub = 'projects';
+
+/* ============================================================
+   THEME
+   ============================================================ */
+(function(){
+  const s = localStorage.getItem('ptp_theme');
+  const sys = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = s || sys;
+})();
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const esc = PT.esc;
+const fmtDate = d => { if (!d) return '—'; try { return new Date(d).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}); } catch(e){ return d; } };
+const fmtMoney = v => { if (v == null) return '—'; const n = Number(v); const s = n < 0 ? '-' : ''; const a = Math.abs(n); if (a>=1e9) return s+'₱'+(a/1e9).toFixed(2)+'B'; if (a>=1e6) return s+'₱'+(a/1e6).toFixed(2)+'M'; return s+'₱'+a.toLocaleString(); };
+const fmtPeso = v => { if (v == null) return '—'; const n = Number(v); return (n < 0 ? '-₱' : '₱') + Math.abs(n).toLocaleString('en-PH', {maximumFractionDigits: 0}); };
+
+function projOpts(selVal) {
+  return projects.map(p=>`<option value="${esc(p.id)}" ${p.id==selVal?'selected':''}>${esc(p.name)}</option>`).join('');
+}
+
+async function apiPost(action, body, isFormData) {
+  const opts = {body: isFormData ? body : Object.assign({'X-Admin':'1'}, body), headers:{'X-CSRF': csrf}};
+  if (!isFormData) opts.headers['Content-Type'] = 'application/json';
+  if (isFormData) { const h = new Headers({'X-CSRF': csrf}); opts.headers = h; }
+  return API(action, opts);
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+PT.$('#login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = PT.$('#lg-btn'); btn.disabled = true; btn.textContent = '…';
+  const fd = new FormData();
+  fd.append('username', PT.$('#lg-user').value);
+  fd.append('password', PT.$('#lg-pass').value);
+  try {
+    const r = await API('login', {body: fd});
+    csrf = r.csrf || '';
+    PT.$('#login-screen').style.display = 'none';
+    PT.$('#admin-app').style.display = '';
+    boot();
+  } catch(err) {
+    const el = PT.$('#lg-err'); el.style.display=''; el.textContent = err.message || 'Login failed.';
+  } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
+});
+
+function signOut() {
+  API('logout', {body:{}}).catch(()=>{});
+  PT.$('#admin-app').style.display = 'none';
+  PT.$('#login-screen').style.display = '';
+  PT.$('#lg-pass').value = '';
+}
+
+/* ============================================================
+   TAB / SUB-TAB SWITCHING
+   ============================================================ */
+function switchTab(name) {
+  PT.$$('.tabpane').forEach(p=>p.classList.toggle('on', p.id==='tab-'+name));
+  PT.$$('#tabbar [role=tab]').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===name ? 'true':'false'));
+  if (name==='results')   loadResults();
+  if (name==='anomalies') loadAnomalies();
+  if (name==='alerts')    loadAlerts();
+  if (name==='citizenrep')loadReports();
+  if (name==='runhist')   loadRunHist();
+  if (name==='settings')  loadConfig();
+  if (name==='overview')  loadOverview();
+}
+function switchSub(name) {
+  currentSub = name;
+  PT.$$('.sub-pane').forEach(p=>p.style.display = p.id==='sub-'+name ? '' : 'none');
+  PT.$$('[data-sub]').forEach(b=>b.className = 'btn sm' + (b.dataset.sub===name?' primary':''));
+  if (name==='updates')    loadUpdates();
+  if (name==='milestones') loadMilestones();
+  if (name==='risks')      loadRisks();
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+async function refreshProjectsList() {
+  const rows = await API('rec_list', {q:'&t=projects'});
+  projects = (rows||[]).map(r=>({
+    id:r.id, name:r.name,
+    budget: r.budget!=null ? Number(r.budget) : null,
+    start:r.start_date, end:r.end_date
+  }));
+  populateProjectSelects();
+  renderProjectTable(rows||[]);
+  return rows;
+}
+
+async function boot() {
+  try {
+    await refreshProjectsList();
+    buildForms();
+    loadOverview();
+    loadLastRun();
+    loadConfig();
+  } catch(e) { PT.toast('Failed to load projects: '+e.message, 'err'); }
+}
+
+function populateProjectSelects() {
+  const opt = `<option value="">All projects</option>` + projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  ['upd-filter-proj','ms-filter-proj','rsk-filter-proj','cr-filter-proj'].forEach(id=>{ const el=PT.$('#'+id); if(el) el.innerHTML=opt; });
+}
+
+async function loadLastRun() {
+  try {
+    const runs = await API('runs');
+    if (runs && runs.length) {
+      const r = runs[0]; PT.$('#last-run-label').textContent = 'Last run: ' + fmtDate(r.run_at || r.created_at);
+    }
+  } catch(e) {}
+}
+
+/* ============================================================
+   RUN ANALYTICS
+   ============================================================ */
+async function runAnalytics() {
+  const btn = PT.$('#run-btn'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> Running…';
+  try {
+    const r = await API('run', {headers:{'X-CSRF':csrf}});
+    PT.toast('Analytics complete. Analyzed: ' + (r.analyzed??'?'));
+    loadLastRun(); loadOverview();
+    if (currentSub==='updates') loadUpdates();
+  } catch(e) { PT.toast(e.message,'err'); }
+  finally { btn.disabled=false; btn.textContent='Run analytics'; }
+}
+
+/* ============================================================
+   OVERVIEW
+   ============================================================ */
+async function loadOverview() {
+  try {
+    const d = await API('dashboard');
+    const k = d.kpis||{};
+    const p = d.portfolio||{};
+    PT.$('#ov-kpis').innerHTML = [
+      kpiBox('primary',PT.ico('chart'),k.analyzed??'—','Projects analyzed'),
+      kpiBox('info',PT.ico('calendar'),k.planned??'—','Planned / upcoming'),
+      kpiBox('warn',PT.ico('alert'),k.at_risk??'—','At risk or delayed'),
+      kpiBox('bad',PT.ico('bell'),k.anomalies??'—','Open anomalies'),
+    ].join('');
+    // top risk
+    const tr = (p.top_risk||[]);
+    PT.$('#ov-risk').innerHTML = tr.length ? tr.map(r=>`<div class="hbar">
+      <span title="${esc(r.name)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
+      <div class="tr"><i class="${esc(r.risk_level||'')}" style="width:${100-(r.health_score??50)}%"></i></div>
+      <b>${r.health_score??'—'}</b>
+    </div>`).join('') : '<p class="sm muted">No data</p>';
+    // by province
+    const bp = (p.by_province||[]).slice(0,8);
+    const mx = Math.max(...bp.map(x=>x.count||0),1);
+    PT.$('#ov-prov').innerHTML = PT.hbars(bp.map(r=>({name:r.name, text:r.count+' proj.', pct:Math.round(r.count/mx*100), cls:r.at_risk>0?'bad':''})));
+  } catch(e) { PT.toast('Overview failed: '+e.message,'err'); }
+}
+function kpiBox(cls,ico,num,lbl){ return `<div class="card kpi"><div class="kpi-ico">${ico}</div><div><div class="v">${esc(String(num))}</div><div class="l">${esc(lbl)}</div></div></div>`; }
+
+/* ============================================================
+   PROJECT TABLE
+   ============================================================ */
+function renderProjectTable(rows) {
+  const tb = PT.$('#proj-table tbody');
+  if (!rows.length) { tb.innerHTML='<tr><td colspan="10" class="muted">No projects</td></tr>'; return; }
+  tb.innerHTML = rows.map(r=>`<tr>
+    <td>${r.id}</td>
+    <td><b>${esc(r.name)}</b>${r.description?`<br><span class="xs muted">${esc(r.description.slice(0,80))}</span>`:''}</td>
+    <td>${esc(r.agency||'—')}</td>
+    <td>${esc(r.province||'—')}${r.municipality?' / '+esc(r.municipality):''}</td>
+    <td><span class="chip ${esc(r.status==='planned'?'PLANNED':r.status==='completed'?'ok':'info')}">${esc(r.status||'')}</span></td>
+    <td class="nowrap">${fmtPeso(r.budget)}</td>
+    <td class="nowrap">${r.ms_total ? `<b>${(r.ms_done/r.ms_total*100).toFixed(0)}%</b> <span class="xs muted">(${r.ms_done}/${r.ms_total})</span>` : '—'}</td>
+    <td><div class="phgrid">${(r.photos||[]).slice(0,4).map(p=>`<img loading="lazy" src="${esc(p.url||'')}" alt="photo" onerror="this.style.display='none'">`).join('')}</div>
+      <button class="btn ghost sm" onclick="openPhotoMgr(${r.id},'${esc(r.name)}')">${PT.ico('camera')} Manage</button></td>
+    <td><button class="btn sm" onclick="editProject(${r.id})">Edit</button> <button class="btn sm danger" onclick="deleteRec('projects',${r.id})">Delete</button></td>
+  </tr>`).join('');
+}
+
+/* ============================================================
+   FORMS (dynamic)
+   ============================================================ */
+function buildForms() {
+  buildProjectForm();
+  buildUpdateForm();
+  buildMilestoneForm();
+  buildRiskForm();
+}
+
+function buildProjectForm(fill) {
+  const f = fill||{};
+  PT.$('#proj-form-title').textContent = fill ? 'Edit project #'+fill.id : 'Add new project';
+  PT.$('#proj-form').innerHTML = `<form id="pf" class="form" enctype="multipart/form-data">
+    ${fill?`<input type="hidden" name="id" value="${fill.id}">`:''}
+    <label class="wide">Name <span class="req">*</span><input name="name" required value="${esc(f.name||'')}"></label>
+    <label>Agency<input name="agency" value="${esc(f.agency||'')}"></label>
+    <label>Province<input name="province" value="${esc(f.province||'')}"></label>
+    <label>Municipality<input name="municipality" value="${esc(f.municipality||'')}"></label>
+    <div class="wide">
+      <label for="pf-loc">Exact location (barangay, street, landmark)</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="pf-loc" name="location" placeholder="e.g. Barangay Sampaloc, Baliuag, Bulacan" value="${esc(f.location||'')}"><button type="button" class="btn" id="pf-find">Find on map</button></div>
+      <div class="xs muted" id="pf-geo-msg" style="margin-top:4px">Type the place, then press Find on map. Check the pin. You can also type the coordinates yourself.</div>
+    </div>
+    <label>Latitude<input type="number" step="any" name="latitude" id="pf-lat" min="-90" max="90" value="${f.latitude??''}"></label>
+    <label>Longitude<input type="number" step="any" name="longitude" id="pf-lng" min="-180" max="180" value="${f.longitude??''}"></label>
+    <div class="wide" id="pf-map"></div>
+    <label>Budget (₱)<input type="number" name="budget" min="0" step="any" inputmode="decimal" value="${f.budget||''}"></label>
+    <label>Status
+      <select name="status">
+        <option value="planned" ${f.status==='planned'?'selected':''}>Planned / Upcoming</option>
+        <option value="ongoing" ${(!f.status||f.status==='ongoing')?'selected':''}>Ongoing</option>
+        <option value="completed" ${f.status==='completed'?'selected':''}>Completed</option>
+      </select>
+    </label>
+    <label>Start date<input type="date" name="start_date" value="${f.start_date||''}"></label>
+    <label>End date<input type="date" name="end_date" value="${f.end_date||''}"></label>
+    <label class="wide">Description<textarea name="description" rows="2">${esc(f.description||'')}</textarea></label>
+    ${!fill?`<label class="wide">Site photos (optional)<input type="file" name="photos" multiple accept="image/jpeg,image/png"></label>
+    <label>Photo caption<input name="photo_caption" value=""></label>
+    <label>Photo kind
+      <select name="photo_kind"><option value="planned">Planned (pre-work)</option><option value="progress">Progress</option><option value="completed">Completed</option></select>
+    </label>`:''}
+    <div class="wide row" style="gap:var(--s2)">
+      <button type="submit" class="btn primary">${fill?'Save changes':'Add project'}</button>
+      ${fill?`<button type="button" class="btn" onclick="buildProjectForm()">Cancel</button>`:''}
+    </div>
+  </form>`;
+  PT.$('#pf').addEventListener('submit', async e => { e.preventDefault(); await saveRec('projects', new FormData(e.target), !!fill); });
+  wireProjectMap();
+}
+
+// Map preview + place search for the project form (Nominatim = OpenStreetMap's free search).
+function wireProjectMap() {
+  const lat = PT.$('#pf-lat'), lng = PT.$('#pf-lng'), box = PT.$('#pf-map'), msg = PT.$('#pf-geo-msg');
+  const draw = () => {
+    const ok = lat.value !== '' && lng.value !== '' && Math.abs(+lat.value) <= 90 && Math.abs(+lng.value) <= 180;
+    box.innerHTML = ok ? `<iframe title="Map preview" class="map-prev" tabindex="-1" src="${PT.mapSrc(lat.value, lng.value)}"></iframe>` : '';
+    // The map page can grab the keyboard when it finishes loading, which stops typing in the field the user is in. Give the focus back.
+    const fr = box.querySelector('iframe');
+    if (fr) fr.addEventListener('load', () => { if (lastField && document.activeElement !== lastField) lastField.focus(); });
+  };
+  let lastField = null;
+  PT.$('#pf').addEventListener('focusin', e => { if (e.target.matches('input,select,textarea')) lastField = e.target; });
+  lat.addEventListener('change', draw); lng.addEventListener('change', draw); draw();
+  PT.$('#pf-find').addEventListener('click', async () => {
+    const parts = [PT.$('#pf-loc').value, PT.$('[name=municipality]', PT.$('#pf')).value, PT.$('[name=province]', PT.$('#pf')).value].map(s => s.trim()).filter(Boolean);
+    if (!parts.length) { msg.textContent = 'Type a location first.'; return; }
+    msg.textContent = 'Searching…';
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=' + encodeURIComponent(parts.join(', ')));
+      const d = await r.json();
+      if (!d.length) { msg.textContent = 'Place not found. Try a bigger place (municipality), or type the coordinates.'; return; }
+      lat.value = (+d[0].lat).toFixed(6); lng.value = (+d[0].lon).toFixed(6); draw();
+      msg.textContent = 'Found: ' + d[0].display_name;
+    } catch (e) { msg.textContent = 'Search failed. Check your internet, or type the coordinates.'; }
+  });
+}
+
+function buildUpdateForm(fill) {
+  const f = fill||{};
+  PT.$('#upd-form').innerHTML = `<form id="uf" class="form" enctype="multipart/form-data">
+    ${fill?`<input type="hidden" name="id" value="${fill.id}">`:''}
+    <label>Project <span class="req">*</span>
+      <select name="project_id" id="uf-pid" required><option value="">—</option>${projOpts(f.project_id)}</select>
+    </label>
+    <label>Date of report <span class="req">*</span><input type="date" name="report_date" required value="${f.report_date||new Date().toISOString().slice(0,10)}"></label>
+    <label class="wide">Description / Work accomplished (visible to public)<textarea name="description" rows="2" placeholder="Describe the work accomplished this week...">${esc(f.description||'')}</textarea></label>
+    ${!fill?`<label class="wide">Proof image (optional)<input type="file" name="proof_image" multiple accept="image/jpeg,image/png"></label>`:''}
+    <div class="wide row" style="gap:var(--s2)">
+      <button type="submit" class="btn primary">${fill?'Save changes':'Add record'}</button>
+      ${fill?`<button type="button" class="btn" onclick="buildUpdateForm();loadUpdates()">Cancel</button>`:''}
+    </div>
+  </form>`;
+  PT.$('#uf').addEventListener('submit', async e => { e.preventDefault(); await saveRec('project_updates', new FormData(e.target), !!fill); });
+}
+
+function buildMilestoneForm(fill) {
+  const f = fill||{};
+  const expVal = f.expected_date ? String(f.expected_date).slice(0,10) : '';
+  const actVal = f.actual_date ? fmtDate(f.actual_date) : 'Auto-set when marked Completed';
+  const lockExp = !!(fill && expVal);
+  PT.$('#ms-form').innerHTML = `<form id="mf" class="form" enctype="multipart/form-data">
+    ${fill?`<input type="hidden" name="id" value="${fill.id}"><input type="hidden" name="project_id" value="${esc(f.project_id)}">`:''}
+    ${lockExp?`<input type="hidden" name="expected_date" value="${esc(expVal)}">`:''}
+    <label>Project <span class="req">*</span>
+      <select name="project_id" ${fill?'disabled style="opacity:.7;cursor:not-allowed"':'required'}><option value="">—</option>${projOpts(f.project_id)}</select>
+    </label>
+    <label class="wide">Title <span class="req">*</span><input name="title" required value="${esc(f.title||'')}"></label>
+    <label>Work done?
+      <select name="status">
+        <option value="pending"  ${f.status!=='completed'?'selected':''}>Not done yet</option>
+        <option value="completed"${f.status==='completed'?'selected':''}>Done</option>
+      </select>
+      <span class="xs muted">The system sets Delayed by itself when the expected date passes and the work is not done.</span>
+    </label>
+    <label>Expected date ${lockExp?'<span class="xs muted">'+PT.ico('lock')+' (Locked)</span>':'<span class="req">*</span>'}
+      <input type="date" ${lockExp?'disabled readonly style="opacity:.7;cursor:not-allowed;background:var(--surface-2)"':'name="expected_date" required'} value="${esc(expVal)}">
+    </label>
+    ${fill?`<label class="wide">Actual completion date <span class="xs muted">(Auto based on when marked Completed)</span>
+      <input type="text" disabled readonly style="opacity:.75;cursor:not-allowed;background:var(--surface-2)" value="${esc(actVal)}">
+    </label>`:''}
+    <label class="wide">Description<textarea name="description" rows="2">${esc(f.description||'')}</textarea></label>
+    <label class="wide">Proof image (optional)<input type="file" name="proof_image" multiple accept="image/jpeg,image/png"></label>
+    <div class="wide row" style="gap:var(--s2)">
+      <button type="submit" class="btn primary">${fill?'Save changes':'Add milestone'}</button>
+      ${fill?`<button type="button" class="btn" onclick="buildMilestoneForm();loadMilestones()">Cancel</button>`:''}
+    </div>
+  </form>`;
+  PT.$('#mf').addEventListener('submit', async e => { e.preventDefault(); await saveRec('milestones', new FormData(e.target), !!fill); });
+  if (fill) PT.$('#sub-milestones').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function buildRiskForm(fill) {
+  const f = fill||{};
+  const sev = f.severity==='H'?'high':f.severity==='M'?'medium':f.severity==='L'?'low':(f.severity||'low');
+  PT.$('#rsk-form').innerHTML = `<form id="rf" class="form" enctype="multipart/form-data">
+    ${fill?`<input type="hidden" name="id" value="${fill.id}">`:''}
+    <label>Project <span class="req">*</span>
+      <select name="project_id" required><option value="">—</option>${projOpts(f.project_id)}</select>
+    </label>
+    <label class="wide">Title <span class="req">*</span><input name="title" required value="${esc(f.title||'')}"></label>
+    <label>Severity / Status
+      <select name="severity">
+        <option value="low"      ${sev==='low'?'selected':''}>Low</option>
+        <option value="medium"   ${sev==='medium'?'selected':''}>Medium</option>
+        <option value="high"     ${sev==='high'?'selected':''}>High</option>
+        <option value="critical" ${sev==='critical'?'selected':''}>Critical</option>
+        <option value="completed"${sev==='completed'?'selected':''}>Completed</option>
+      </select>
+    </label>
+    <label>Date<input type="date" name="reported_date" value="${f.reported_date ? f.reported_date.slice(0,10) : new Date().toISOString().slice(0,10)}"></label>
+    <label class="wide">Description<textarea name="description" rows="2">${esc(f.description||'')}</textarea></label>
+    ${!fill?`<label class="wide">Proof image (optional)<input type="file" name="proof_image" multiple accept="image/jpeg,image/png"></label>`:''}
+    <div class="wide row" style="gap:var(--s2)">
+      <button type="submit" class="btn primary">${fill?'Save changes':'Add risk log'}</button>
+      ${fill?`<button type="button" class="btn" onclick="buildRiskForm();loadRisks()">Cancel</button>`:''}
+    </div>
+  </form>`;
+  PT.$('#rf').addEventListener('submit', async e => { e.preventDefault(); await saveRec('risk_logs', new FormData(e.target), !!fill); });
+}
+
+/* ============================================================
+   RECORD SAVE / DELETE
+   ============================================================ */
+async function saveRec(t, fd, isEdit) {
+  const submitter = document.activeElement;
+  if (submitter) { submitter.disabled=true; submitter.textContent='Saving…'; }
+  fd.append('_csrf', csrf);
+  try {
+    const headers = new Headers({'X-CSRF': csrf});
+    const r = await fetch(`../api/index.php?action=rec_save&t=${t}`, {method:'POST', credentials:'same-origin', cache:'no-store', headers, body:fd});
+    const d = await r.json().catch(()=>({error:'Bad response'}));
+    if (!r.ok) throw new Error(d.error || 'Save failed');
+    PT.toast(isEdit ? 'Saved.' : 'Added!', 'ok');
+    await refreshProjectsList();
+    if (t==='projects') buildProjectForm();
+    if (t==='project_updates') { buildUpdateForm(); loadUpdates(); }
+    if (t==='milestones') { buildMilestoneForm(); loadMilestones(); loadRisks(); }
+    if (t==='risk_logs')  { buildRiskForm(); loadRisks(); }
+  } catch(e) { PT.toast(e.message, 'err'); }
+  finally { if (submitter) { submitter.disabled=false; submitter.textContent = isEdit?'Save changes':(t==='projects'?'Add project':t==='project_updates'?'Add record':t==='milestones'?'Add milestone':'Add risk log'); } }
+}
+
+async function deleteRec(t, id) {
+  if (!confirm('Delete this record? This cannot be undone.')) return;
+  try {
+    const headers = new Headers({'X-CSRF': csrf, 'Content-Type':'application/json'});
+    const r = await fetch(`../api/index.php?action=rec_delete&t=${t}`, {method:'POST', credentials:'same-origin', cache:'no-store', headers, body: JSON.stringify({id})});
+    const d = await r.json().catch(()=>({error:'Bad response'}));
+    if (!r.ok) throw new Error(d.error||'Delete failed');
+    PT.toast('Deleted.');
+    await refreshProjectsList();
+    if (t==='project_updates') { buildUpdateForm(); loadUpdates(); }
+    if (t==='milestones') loadMilestones();
+    if (t==='risk_logs')  loadRisks();
+    if (t==='project_photos') await openPhotoMgr._reload && openPhotoMgr._reload();
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+function editProject(id) {
+  const p = projects.find(x=>x.id==id);
+  // fetch full record
+  API('rec_list',{q:'&t=projects'}).then(rows=>{
+    const row = rows.find(r=>r.id==id); if (!row) return;
+    buildProjectForm(row);
+    PT.$('#sub-projects').scrollIntoView({behavior:'smooth',block:'start'});
+  }).catch(e=>PT.toast(e.message,'err'));
+}
+
+/* ============================================================
+   LOAD TABLES
+   ============================================================ */
+async function loadUpdates() {
+  const pid = PT.$('#upd-filter-proj').value;
+  try {
+    const rows = await API('rec_list', {q:'&t=project_updates'+(pid?'&project_id='+pid:'')});
+    PT.$('#upd-count').textContent = 'Weekly updates (' + rows.length + ')';
+    const tb = PT.$('#upd-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="9" class="muted">No records</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td><b>${esc(r.project||'—')}</b></td>
+      <td class="nowrap">${esc(r.report_date)}</td>
+      <td><span class="chip info">${r.progress!=null?parseFloat(r.progress).toFixed(1)+'%':'—'}</span></td>
+      <td class="sm">${esc(r.description||'—')}</td>
+      <td>${(r.proofs||[]).length?`<div class="phgrid">${r.proofs.slice(0,2).map(u=>`<img src="${esc(u)}" style="width:48px;height:36px;object-fit:cover;border-radius:4px">`).join('')}</div>`:''}</td>
+      <td class="nowrap"><button class="btn sm" onclick="editUpd(${r.id})">Edit</button> <button class="btn sm danger" onclick="deleteRec('project_updates',${r.id})">Del</button></td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+PT.$('#upd-filter-proj').addEventListener('change', loadUpdates);
+
+function editUpd(id) {
+  API('rec_list',{q:'&t=project_updates'}).then(rows=>{ const r=rows.find(x=>x.id==id); if(r) buildUpdateForm(r); }).catch(e=>PT.toast(e.message,'err'));
+}
+
+async function loadMilestones() {
+  const pid = PT.$('#ms-filter-proj').value;
+  try {
+    const rows = await API('rec_list', {q:'&t=milestones'+(pid?'&project_id='+pid:'')});
+    PT.$('#ms-count').textContent = 'Milestones (' + rows.length + ')';
+    const tb = PT.$('#ms-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="7" class="muted">No records</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td>${esc(r.project||'—')}</td><td><b>${esc(r.title)}</b>${r.description?`<br><span class="xs muted">${esc(r.description)}</span>`:''}</td>
+      <td><span class="chip ${r.status==='completed'?'ok':r.status==='delayed'?'warn':r.status==='overdue'?'bad':''}">${esc(r.status)}</span></td>
+      <td>${fmtDate(r.expected_date)}</td><td>${fmtDate(r.actual_date)}</td>
+      <td>${(r.proofs||[]).length?`<div class="phgrid">${r.proofs.slice(0,2).map(u=>`<img src="${esc(u)}" style="width:48px;height:36px;object-fit:cover;border-radius:4px">`).join('')}</div>`:''}</td>
+      <td class="nowrap">
+        ${r.status!=='completed'?`<button class="btn sm primary" onclick="completeMs(${r.id})" title="Mark milestone as Completed">${PT.ico('check')} Complete</button> `:''}
+        <button class="btn sm" onclick="editMs(${r.id})">Edit</button>
+        <button class="btn sm danger" onclick="deleteRec('milestones',${r.id})">Del</button>
+      </td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+PT.$('#ms-filter-proj').addEventListener('change', loadMilestones);
+
+function editMs(id) {
+  API('rec_list',{q:'&t=milestones'}).then(rows=>{ const r=rows.find(x=>x.id==id); if(r) buildMilestoneForm(r); }).catch(e=>PT.toast(e.message,'err'));
+}
+
+async function completeMs(id) {
+  try {
+    const rows = await API('rec_list',{q:'&t=milestones'});
+    const r = rows.find(x=>x.id==id);
+    if (!r) return;
+    const fd = new FormData();
+    fd.append('id', r.id);
+    fd.append('project_id', r.project_id);
+    fd.append('title', r.title);
+    fd.append('status', 'completed');
+    fd.append('expected_date', r.expected_date ? String(r.expected_date).slice(0,10) : '');
+    fd.append('description', r.description || '');
+    await saveRec('milestones', fd, true);
+    PT.toast('Milestone marked Completed! Risk log also updated to Completed.', 'ok');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+async function loadRisks() {
+  const pid = PT.$('#rsk-filter-proj').value;
+  try {
+    const rows = await API('rec_list', {q:'&t=risk_logs'+(pid?'&project_id='+pid:'')});
+    PT.$('#rsk-count').textContent = 'Risk logs (' + rows.length + ')';
+    const tb = PT.$('#rsk-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="6" class="muted">No records</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>{
+      const sv = r.severity==='H'?'high':r.severity==='M'?'medium':r.severity==='L'?'low':(r.severity||'low');
+      const cls = sv==='completed'?'ok':sv==='high'?'bad':sv==='medium'?'warn':sv==='critical'?'CRITICAL':'info';
+      const lbl = sv==='completed'?'completed':sv;
+      return `<tr>
+      <td>${esc(r.project||'—')}</td>
+      <td><b>${esc(r.title)}</b>${r.description?`<br><span class="xs muted">${esc(r.description)}</span>`:''}</td>
+      <td><span class="chip ${cls}">${esc(lbl)}</span></td>
+      <td>${fmtDate(r.reported_date)}</td>
+      <td>${(r.proofs||[]).length?`<div class="phgrid">${r.proofs.slice(0,2).map(u=>`<img src="${esc(u)}" style="width:48px;height:36px;object-fit:cover;border-radius:4px">`).join('')}</div>`:''}</td>
+      <td class="nowrap"><button class="btn sm" onclick="editRsk(${r.id})">Edit</button> <button class="btn sm danger" onclick="deleteRec('risk_logs',${r.id})">Del</button></td>
+    </tr>`;}).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+PT.$('#rsk-filter-proj').addEventListener('change', loadRisks);
+
+function editRsk(id) {
+  API('rec_list',{q:'&t=risk_logs'}).then(rows=>{ const r=rows.find(x=>x.id==id); if(r) buildRiskForm(r); }).catch(e=>PT.toast(e.message,'err'));
+}
+
+async function loadResults() {
+  try {
+    const rows = await API('results');
+    const tb = PT.$('#res-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="9" class="muted">No data</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td><b>${esc(r.name)}</b></td>
+      <td><span class="chip ${esc(r.performance_status||'')}">${esc(r.performance_status||'—')}</span></td>
+      <td>${r.health_score!=null?r.health_score:'—'}</td>
+      <td>${r.progress!=null?parseFloat(r.progress).toFixed(1)+'%':'—'}</td>
+      <td>${r.expected_progress!=null?parseFloat(r.expected_progress).toFixed(1)+'%':'—'}</td>
+      <td>${r.predicted_delay_days!=null?r.predicted_delay_days+' d':'—'}</td>
+      <td>${r.anomaly_count}</td>
+      <td class="xs">${fmtDate(r.generated_at)}</td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+async function loadAnomalies() {
+  try {
+    const rows = await API('anomalies');
+    const tb = PT.$('#anom-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="7" class="muted">No anomalies</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr class="sev-${esc(r.severity||'')}">
+      <td>${esc(r.name||r.project_id)}</td>
+      <td class="xs">${esc(r.anomaly_type)}</td>
+      <td><span class="chip ${r.severity==='HIGH'?'bad':r.severity==='MEDIUM'?'warn':r.severity==='CRITICAL'?'CRITICAL':'ok'}">${esc(r.severity)}</span></td>
+      <td class="xs">${fmtDate(r.detected_at)}</td>
+      <td class="sm">${esc((r.description||'').slice(0,100))}</td>
+      <td><span class="chip ${esc(r.status||'')}">${esc(r.status)}</span></td>
+      <td>${buildStatusBtns('anomaly_status',r.id,r.status,['open','acknowledged','resolved'])}</td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+async function loadAlerts() {
+  try {
+    const rows = await API('alerts');
+    const tb = PT.$('#alert-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="6" class="muted">No alerts</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td>${esc(r.name||r.project_id)}</td>
+      <td><span class="chip ${r.severity==='CRITICAL'?'CRITICAL':r.severity==='HIGH'?'bad':r.severity==='MEDIUM'?'warn':'ok'}">${esc(r.severity)}</span></td>
+      <td class="sm">${esc(r.message||'')}</td>
+      <td class="xs">${fmtDate(r.created_at)}</td>
+      <td><span class="chip ${esc(r.status||'')}">${esc(r.status)}</span></td>
+      <td>${buildStatusBtns('alert_status',r.id,r.status,['new','read','dismissed'])}</td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+function buildStatusBtns(action, id, cur, opts) {
+  return opts.filter(s=>s!==cur).map(s=>`<button class="btn sm" onclick="setStatus('${action}',${id},'${s}',this)">${s}</button>`).join(' ');
+}
+
+async function setStatus(action, id, status, btn) {
+  if (btn) btn.disabled=true;
+  try {
+    const headers = new Headers({'X-CSRF':csrf,'Content-Type':'application/json'});
+    const r = await fetch('../api/index.php?action='+action, {method:'POST',credentials:'same-origin',cache:'no-store',headers,body:JSON.stringify({id,status})});
+    const d = await r.json().catch(()=>({error:'Bad response'})); if(!r.ok) throw new Error(d.error||'Failed');
+    PT.toast('Status updated.');
+    if (action==='anomaly_status') loadAnomalies();
+    if (action==='alert_status')   loadAlerts();
+    if (action==='report_update')  loadReports();
+  } catch(e) { PT.toast(e.message,'err'); if(btn) btn.disabled=false; }
+}
+
+async function loadReports() {
+  const pid = PT.$('#cr-filter-proj').value;
+  const st  = PT.$('#cr-filter-status').value;
+  try {
+    const rows = await API('reports', {q: (pid?'&project_id='+pid:'')+(st?'&status='+st:'')});
+    const tb = PT.$('#cr-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="7" class="muted">No reports</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td class="sm">${esc(r.project||r.project_id)}</td>
+      <td><span class="chip">${esc(r.category)}</span></td>
+      <td class="sm">${esc((r.message||'').slice(0,100))}</td>
+      <td>${(r.photos||[]).length?`<div class="phgrid">${r.photos.slice(0,2).map(u=>`<img src="${esc(u)}" style="width:48px;height:36px;object-fit:cover;border-radius:4px">`).join('')}</div>`:''}</td>
+      <td><span class="chip ${esc(r.status||'')}">${esc(r.status)}</span></td>
+      <td class="xs">${fmtDate(r.created_at)}</td>
+      <td>${buildStatusBtns('report_update',r.id,r.status,['new','under_review','verified','rejected','resolved'])}</td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+async function loadRunHist() {
+  try {
+    const rows = await API('runs');
+    const tb = PT.$('#run-table tbody');
+    if (!rows.length) { tb.innerHTML='<tr><td colspan="5" class="muted">No runs</td></tr>'; return; }
+    tb.innerHTML = rows.map(r=>`<tr>
+      <td>${r.id}</td><td>${esc(r.triggered_by||'—')}</td>
+      <td>${r.projects_analyzed??'—'}</td><td>${r.errors??0}</td>
+      <td class="xs">${fmtDate(r.run_at||r.created_at)}</td>
+    </tr>`).join('');
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+function toLocalIsoMinute(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function updateTestDateBadge(val) {
+  const b = PT.$('#test-date-badge');
+  if (!b) return;
+  if (val && String(val).trim() !== '') {
+    b.className = 'chip warn';
+    b.innerHTML = PT.ico('flask') + ' Test Date: ' + esc(fmtDate(String(val).replace(' ', 'T')));
+  } else {
+    b.className = 'chip info';
+    b.innerHTML = PT.ico('clock') + ' Date Now: ' + esc(fmtDate(new Date().toISOString()));
+  }
+}
+function setTestDateOffset(days) {
+  const inp = PT.$('#cfg-as-of');
+  if (!inp) return;
+  if (days === null) { inp.value = ''; return; }
+  let base = new Date();
+  if (days !== 0 && inp.value) {
+    const parsed = new Date(inp.value);
+    if (!isNaN(parsed)) base = parsed;
+  }
+  if (days !== 0) base.setDate(base.getDate() + days);
+  inp.value = toLocalIsoMinute(base);
+}
+
+function sumWeights() {
+  const f = PT.$('#cfg-form'); const t = ['w_progress','w_timeline','w_milestone','w_risk'].reduce((a,k)=>a+(parseFloat(f.elements[k].value)||0),0);
+  const b = PT.$('#cfg-wsum'); b.textContent = +t.toFixed(1); b.style.color = Math.abs(t-100)<0.01 ? '' : 'var(--bad)';
+}
+PT.$('#cfg-form').addEventListener('input', e => { if (/^w_/.test(e.target.name)) sumWeights(); });
+
+async function loadConfig() {
+  try {
+    const cfg = await API('config');
+    const form = PT.$('#cfg-form');
+    Object.keys(cfg).forEach(k=>{
+      const inp = form.querySelector('[name='+k+']');
+      if (!inp) return;
+      if (k === 'as_of_date') {
+        let v = String(cfg[k] || '').trim().replace(' ', 'T');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v += 'T09:00';
+        else if (v.length > 16) v = v.slice(0, 16);
+        inp.value = v;
+      } else {
+        inp.value = cfg[k] ?? '';
+      }
+    });
+    updateTestDateBadge(cfg.as_of_date);
+    sumWeights();
+  } catch(e) { PT.toast('Could not load config: '+e.message,'err'); }
+}
+PT.$('#cfg-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = PT.$('#cfg-save'); const btnTop = PT.$('#cfg-save-top');
+  if (btn) { btn.disabled=true; btn.textContent='Saving…'; }
+  if (btnTop) { btnTop.disabled=true; btnTop.textContent='Saving…'; }
+  const data = Object.fromEntries(new FormData(e.target));
+  try {
+    const headers = new Headers({'X-CSRF':csrf,'Content-Type':'application/json'});
+    const r = await fetch('../api/index.php?action=config',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body:JSON.stringify(data)});
+    const d = await r.json().catch(()=>({error:'Bad response'})); if(!r.ok) throw new Error(d.error||'Failed');
+    updateTestDateBadge(data.as_of_date);
+    PT.$('#cfg-msg').textContent = `Saved. Date used: ${data.as_of_date ? data.as_of_date.replace('T',' ') : 'real date now'}. Delayed milestones: ${d.late_milestones} in ${d.late_projects} project(s).`;
+    PT.toast('Test Date & Settings saved! Milestones and Risk logs updated.','ok');
+    await refreshProjectsList();
+    loadOverview();
+    loadMilestones();
+    loadRisks();
+  } catch(e) { PT.toast(e.message,'err'); }
+  finally {
+    if (btn) { btn.disabled=false; btn.textContent='Save & recompute all'; }
+    if (btnTop) { btnTop.disabled=false; btnTop.textContent='Save Test Date & Recompute All'; }
+  }
+});
+
+/* ============================================================
+   PHOTO MANAGER DIALOG
+   ============================================================ */
+let photoMgrPid = null;
+async function openPhotoMgr(pid, name) {
+  photoMgrPid = pid;
+  let dlg = PT.$('#photo-dlg');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id='photo-dlg'; dlg.style.width='min(640px,96vw)';
+    dlg.innerHTML = `<div class="row between" style="margin-bottom:var(--s3)"><h2 id="photo-dlg-title"></h2><button class="btn sm" onclick="PT.$('#photo-dlg').close()">${PT.ico('x')} Close</button></div>
+      <div id="photo-dlg-grid" class="photo-edit" style="margin-bottom:var(--s4)"></div>
+      <form id="photo-add-form" enctype="multipart/form-data" style="display:grid;gap:var(--s3)">
+        <input type="hidden" name="project_id">
+        <label>Add photos (JPG/PNG, max 8)<input type="file" name="photos" multiple accept="image/jpeg,image/png" required></label>
+        <label>Caption (optional)<input name="photo_caption" maxlength="200"></label>
+        <label>Kind<select name="photo_kind"><option value="planned">Planned (pre-work)</option><option value="progress">Progress</option><option value="completed">Completed</option></select></label>
+        <button type="submit" class="btn primary">Upload photos</button>
+      </form>`;
+    document.body.appendChild(dlg);
+    PT.$('#photo-add-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector('[type=submit]'); btn.disabled=true; btn.textContent='Uploading…';
+      const fd = new FormData(e.target);
+      fd.set('project_id', photoMgrPid);
+      try {
+        const headers = new Headers({'X-CSRF':csrf});
+        const r = await fetch('../api/index.php?action=photo_add',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body:fd});
+        const d = await r.json().catch(()=>({error:'Bad response'})); if(!r.ok) throw new Error(d.error||'Upload failed');
+        PT.toast('Photos uploaded.','ok'); e.target.reset(); reloadPhotoGrid();
+      } catch(err) { PT.toast(err.message,'err'); }
+      finally { btn.disabled=false; btn.textContent='Upload photos'; }
+    });
+  }
+  PT.$('#photo-dlg-title').textContent = 'Photos – ' + name;
+  PT.$('#photo-add-form [name=project_id]').value = pid;
+  reloadPhotoGrid();
+  dlg.showModal();
+}
+
+async function reloadPhotoGrid() {
+  try {
+    const rows = await API('rec_list', {q:'&t=projects'});
+    const proj = (rows||[]).find(r=>r.id==photoMgrPid);
+    const photos = proj?.photos || [];
+    PT.$('#photo-dlg-grid').innerHTML = photos.length ? photos.map(p=>`<figure>
+      <img src="${esc(p.url||'')}" alt="${esc(p.caption||'photo')}">
+      <figcaption>${esc(p.kind||'')}${p.caption?' – '+p.caption:''}</figcaption>
+      <button class="btn sm danger" style="margin-top:4px;width:100%" onclick="deletePhoto(${p.id})">Delete</button>
+    </figure>`).join('') : '<p class="sm muted">No photos yet.</p>';
+    // also refresh project table
+    renderProjectTable(rows||[]);
+  } catch(e) {}
+}
+
+async function deletePhoto(id) {
+  if (!confirm('Delete this photo?')) return;
+  try {
+    const headers = new Headers({'X-CSRF':csrf,'Content-Type':'application/json'});
+    const r = await fetch('../api/index.php?action=photo_delete',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body:JSON.stringify({id})});
+    const d = await r.json().catch(()=>({error:'Bad response'})); if(!r.ok) throw new Error(d.error||'Failed');
+    PT.toast('Photo deleted.'); reloadPhotoGrid();
+  } catch(e) { PT.toast(e.message,'err'); }
+}
+
+/* ============================================================
+   BOOT — check if already logged in via session
+   ============================================================ */
+(async function init() {
+  const s = localStorage.getItem('ptp_theme');
+  const sys = matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  document.documentElement.dataset.theme = s||sys;
+  try {
+    const r = await API('session_check');
+    csrf = r.csrf || '';
+    PT.$('#login-screen').style.display = 'none';
+    PT.$('#admin-app').style.display = '';
+    boot();
+  } catch(e) {
+    PT.$('#login-screen').style.display = '';
+  }
+})();
+</script>
+</body>
+</html>
